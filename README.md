@@ -2,10 +2,10 @@
 
 Phòng thí nghiệm ảo cho đồ án Vi điều khiển: giám sát mực nước bể chứa và điều khiển bơm tự động.
 
-Phần cứng: Arduino Mega 2560 R3, HC-SR04, Water Sensor trong khay hứng, relay 5 V 1 kênh, bơm chìm 5 V, ESP8266 ESP-01 (qua AMS1117-3.3 và module chuyển mức), LCD 1602 I2C, còi 5 V, adapter 5 V–3 A. Giá linh kiện lấy từ Điện tử Spider (dientuspider.com) ngày 18/11/2026.
+Phần cứng: Arduino Mega 2560 R3, HC-SR04, Water Sensor trong khay hứng, hai bình là chai Aquafina 1,5 L cắt bỏ cổ, relay 5 V 1 kênh, bơm chìm 5 V, NodeMCU V3 LoLin ESP8266 (VIN 5 V; TX Mega qua cầu chia 1 kΩ/2 kΩ), cảm biến lưu lượng YF-S401 trên ống cấp, LCD 1602 I2C, còi 5 V, adapter 5 V–3 A. Giá linh kiện lấy từ Điện tử Spider (dientuspider.com) ngày 18/11/2026.
 
 Hai phương án, chuyển bằng menu phương án ở góc phải thanh tiêu đề:
-- **Bản chi tiết** — đế, bục, ống xả qua van, ống tràn, vách chắn, tấm gắn LCD.
+- **Bản chi tiết** — đế Formex 60×30 cm, bục 18×18×20 cm, một trụ sau + thanh ngang đỡ HC-SR04, ống xả qua van, ống tràn, vách chắn, khung LCD 12×5×8 cm.
 - **Bản đơn giản** — bình nguồn + bơm, bình chứa trong khay rò rỉ, một ống cấp, thanh mica đỡ HC-SR04, hộp ABS chứa mạch có LCD trên nắp. Mục *So sánh* trong Hồ sơ (Chế tạo) đối chiếu kích thước, chi phí, vật liệu, độ phức tạp.
 
 ## Chạy
@@ -24,7 +24,7 @@ rồi mở http://localhost:5173.
 
 Mô hình 3D chiếm toàn màn hình; mọi công cụ nằm trên **dock** ở đáy viewport, panel chỉ mở khi bấm.
 
-- **Vận hành** — mô phỏng nước + firmware Arduino Mega. Panel *Điều khiển*: van xả / múc nước, châm nước, LCD 16×2, relay, còi, Water Sensor, ESP-01. Nút *Điện thoại* mở app giả lập (dashboard, tự động/thủ công, ngưỡng, cảnh báo, lịch sử).
+- **Vận hành** — mô phỏng nước + firmware Arduino Mega. Panel *Điều khiển*: van xả / múc nước, châm nước, LCD 16×2, relay, còi, Water Sensor, YF-S401, NodeMCU. Nút *Điện thoại* mở app giả lập (dashboard, tự động/thủ công, ngưỡng, cảnh báo, lịch sử).
 - **Thí nghiệm** — panel *Sự cố* (rò rỉ, bơm yếu/tắc ống, mất Wi-Fi, mất điện, HC-SR04 mất tín hiệu/nhiễu/treo, rút cạn, lau khô, RESET), *Số đo* (thật ↔ Mega đo), *Nhật ký*. Mở điện thoại bên cạnh để so sánh dữ liệu cũ khi mất kết nối. Số sự cố đang bật hiện trên tab workspace.
 - **Chế tạo** — cây bộ phận đánh số, tháo rời (theo cụm), mặt cắt, lắp ráp từng bước, thẻ bộ phận (ảnh mô hình cạnh ảnh ngoài đời). Nút **Hồ sơ**: thông số (nhập kích thước bình/hộp thật), BOM + dự toán + CSV, bản vẽ, cắt vật liệu, điện & nối dây (kèm *Đi dây gọn theo kênh*: bản vẽ nhìn từ trên, vị trí kẻ tim kênh, độ dài từng dây và cỡ Dupont — lấy từ chính bó dây trong 3D), hướng dẫn lắp ráp, so sánh hai phương án, ảnh ngoài đời; in/lưu PDF.
 
@@ -54,6 +54,7 @@ Nút **Hiển thị** trên dock (mọi workspace): kiểu (Sơ đồ / 3D / Th�
 | `vendor/RGBELoader.js`, `vendor/RoundedBoxGeometry.js` | Từ Three.js 0.147.0 (examples/js, MIT): đọc HDRI và dựng khối bo cạnh. |
 | `assets/ref/` | Ảnh ngoài đời. Ảnh thật lấy từ Wikimedia Commons (nguồn, tác giả, giấy phép trong `assets/ref/PROMPTS.md` và trong app). Thư mục `ai/` chứa ảnh minh họa tạo bằng AI (Codex image generation) cho linh kiện không có ảnh thật và cho mô hình hoàn chỉnh; prompt gốc nằm cạnh mỗi ảnh (`*.prompt.txt`) và trong `PROMPTS.md`. |
 | `tests/selftest.js` | `node tests/selftest.js` — kiểm tra nhất quán kích thước và các kịch bản an toàn. |
+| `tests/clearance.js` | Kiểm tra va chạm ống/cáp với khối đặc ở cả hai phương án — chạy trong Console của app: `fetch('tests/clearance.js').then((r) => r.text()).then(eval)`. Kết quả rỗng là đạt. |
 
 Trong Console (F12) có `twin.sim` và `twin.model` để thử nghiệm thêm.
 

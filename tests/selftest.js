@@ -12,7 +12,9 @@ for (const v of ['detailed', 'simple']) {
   assert.strictEqual(mv.variant, v);
   assert(mv.S >= mv.usableH + 30, 'mặt cảm biến cách mức 100 % ≥ vùng mù');
   assert(mv.usableH < mv.p.tankH, 'mức 100 % dưới miệng bình');
-  assert(mv.tubes.pump.pts[4][1] - mv.tank.yIn > mv.usableH, 'đầu ống cấp cao hơn mức tối đa (không xi-phông)');
+  assert(mv.tubes.pump.pts.at(-1)[1] - mv.tank.yIn > mv.usableH, 'đầu ống cấp cao hơn mức tối đa (không xi-phông)');
+  assert(!mv.bom.some((b) => /ESP-01|AMS1117|chuyển mức/i.test(b.name)) && mv.bom.find((b) => b.id === 'nodemcu') && mv.bom.find((b) => b.id === 'flow'), v + ': NodeMCU + YF-S401 thay ESP-01, AMS1117, chuyển mức');
+  assert(mv.parts.flow && mv.pins.some((r) => /YF-S401/.test(r.from) && /D2/.test(r.to)), v + ': YF-S401 vào D2');
   for (const st of mv.steps) for (const id of st.parts) assert(mv.parts[id], v + ': bước lắp tham chiếu bộ phận có thật: ' + id);
   for (const id in mv.parts) for (const b of mv.parts[id].bom) assert(mv.bom.find((x) => x.id === b), v + ': BOM có ' + b);
   assert(!mv.bom.some((b) => /ESP32|MOSFET|IRF/i.test(b.name)), 'không còn linh kiện cũ');
@@ -25,7 +27,11 @@ assert(!ms.parts.platform && !ms.parts.tubeDrain && ms.parts.ctrlBox, 'bản đ�
 const m = Design.compute(Design.defaults());
 assert(m.S > m.overflowH + 29, 'mặt cảm biến phải cách lỗ tràn ≥ vùng mù');
 assert(m.overflowH < m.p.tankH, 'lỗ tràn dưới miệng bình');
-assert(m.tank.yIn + m.drainH > m.p.resH + 30, 'xả tự chảy về');
+assert(m.tank.yIn + m.drainH > m.resMaxY + 15 && m.tubes.drain.pts.at(-1)[1] < m.tank.yIn + m.drainH - 15, 'xả tự chảy về');
+assert(m.base.L === 600 && m.base.W === 300 && m.plat.X === 180 && m.plat.Z === 180 && m.p.platformH === 200, 'đế 60×30, bục 18×18×20');
+assert(m.E.lcdPanel.w === 120 && m.E.lcdPanel.d === 50 && m.E.lcdPanel.h === 80, 'khung LCD 12×5×8');
+assert(m.post && m.post.x === m.tank.x && m.post.z < m.plat.z - m.plat.Z / 2 && m.bridge.y > m.tank.rim, 'một trụ sau, thanh ngang trên miệng chai');
+assert(m.tray.outX <= m.plat.X && m.tray.outZ <= m.plat.Z, 'khay nằm gọn trên bục');
 assert(m.pieces.every((pc) => pc.w > 0 && pc.h > 0 && pc.qty > 0));
 assert.strictEqual(m.sheets.reduce((n, sh) => n + sh.pieces.length, 0), m.pieces.reduce((n, pc) => n + pc.qty, 0), 'mọi miếng đều được xếp');
 for (const sh of m.sheets) for (const a of sh.pieces) {
@@ -36,7 +42,7 @@ assert(m.bom.every((b) => b.total >= 0 && b.qty > 0));
 assert.strictEqual(m.warnings.filter((w) => w.lvl === 'danger').length, 0, 'mặc định không có cảnh báo nghiêm trọng');
 
 // 2. Đổi chiều cao bình → các chi tiết phụ thuộc cập nhật theo
-const m2 = Design.compute({ ...Design.defaults(), tankH: 250 });
+const m2 = Design.compute({ ...Design.defaults(), tankH: m.p.tankH + 50 });
 assert.strictEqual(m2.overflowH - m.overflowH, 50);
 assert(m2.tubes.pump.len > m.tubes.pump.len && m2.tubes.overflow.len > m.tubes.overflow.len);
 assert(Design.compute({ ...Design.defaults(), platformH: 100, resH: 150 }).warnings.some((w) => w.lvl === 'danger'), 'bục thấp phải cảnh báo');
@@ -73,9 +79,12 @@ assert(s.dev.lock && s.dev.lock.code === 'SENSOR' && !s.dev.pump);
 s = Sim.create(m, { rng }); s.lab.fault('sensor', 'noise'); run(s, 60);
 assert(!s.dev.lock && Math.abs(s.dev.levelMm - s.level) < 10, 'lọc nhiễu');
 
-// 7. Nguồn cạn → phát hiện chạy khô
-s = Sim.create(m, { rng }); s.lab.emptySource(); s.level = 10; run(s, 40);
-assert(s.dev.lock && s.dev.lock.code === 'DRY', 'chạy khô: ' + JSON.stringify(s.dev.lock));
+// 7. Nguồn cạn → phát hiện chạy khô (YF-S401 không có xung → khóa trong vài giây, không chờ 20 s mực nước)
+s = Sim.create(m, { rng }); s.lab.emptySource(); s.level = 10; run(s, 8);
+assert(s.dev.lock && s.dev.lock.code === 'DRY' && /YF-S401/.test(s.dev.lock.detail), 'chạy khô: ' + JSON.stringify(s.dev.lock));
+// 7b. YF-S401 đo đúng lưu lượng thật (sai số lượng tử hóa xung < 3 %)
+s = Sim.create(m, { rng }); s.level = 0.1 * m.sim.usableH; run(s, 6);
+assert(s.dev.pump && Math.abs(s.dev.flow - s.q.pump) / s.q.pump < 0.03, `YF-S401 ${s.dev.flow} vs thật ${s.q.pump}`);
 
 // 8. Mất Wi-Fi ở thủ công → lệnh bị chặn, tự về tự động
 s = Sim.create(m, { rng }); run(s, 3); s.cmd('mode', 'manual'); s.lab.fault('wifi', true);
@@ -95,7 +104,8 @@ console.log('OK — mọi kiểm tra đạt. Chi tiết: đế', Math.round(m.ba
 // 10. Bơm yếu → quá thời gian chạy bơm → khóa TIMEOUT (cả hai phương án)
 for (const v of ['detailed', 'simple']) {
   const mv = Design.compute(Design.defaults(), v), s = Sim.create(mv, { rng });
-  s.level = 0.2 * mv.sim.usableH; s.lab.fault('weak', true); run(s, mv.sim.maxRun + 60);
+  s.level = 0.2 * mv.sim.usableH; s.fillRes(); // giữ tổng nước như hướng dẫn châm (hai chai 1,5 L)
+  s.lab.fault('weak', true); run(s, mv.sim.maxRun + 60);
   assert(s.dev.lock && s.dev.lock.code === 'TIMEOUT' && !s.dev.pump, v + ' quá giờ: ' + JSON.stringify(s.dev.lock));
 }
 console.log('OK — bơm yếu kích hoạt khóa quá thời gian ở cả hai phương án.');
@@ -118,7 +128,7 @@ for (const mv of [m, ms]) {
   s.rebind(Design.compute({ ...Design.defaults(), tankH: 210 })); run(s, 2);
   assert(s.dev.lock && s.dev.lock.code === 'DRY' && !s.dev.pump, 'đổi thông số không được xóa khóa an toàn');
   const s2 = Sim.create(m, { rng }); run(s2, 3); s2.cmd('mode', 'manual'); s2.cmd('pump', true); run(s2, 10);
-  s2.rebind(Design.compute({ ...Design.defaults(), tankH: 160 })); run(s2, 25);
+  s2.rebind(Design.compute({ ...Design.defaults(), tankH: 250 })); run(s2, 25);
   assert(s2.dev.mode === 'manual' && s2.dev.pump && !s2.dev.lock, 'đổi thông số giữ thủ công, không khóa nhầm: ' + JSON.stringify(s2.dev.lock)); }
 
 // 13. RESET ngay sau khi tắt bơm: relay vẫn nghỉ đủ 5 s

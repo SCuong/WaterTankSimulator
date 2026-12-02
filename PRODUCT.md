@@ -12,7 +12,7 @@ Sinh viên tự làm đồ án môn Vi điều khiển, một người ngồi tr
 
 ## Product Purpose
 
-Phòng thí nghiệm ảo (digital twin) cho mô hình giám sát mực nước bể chứa và điều khiển bơm tự động: Arduino Mega 2560 + HC-SR04 + Water Sensor + relay + bơm chìm 5 V + ESP8266 ESP-01 + LCD 1602 I2C + còi. Thành công là khi sinh viên dựng được mô hình thật khớp với bản số và giải thích được mọi hành vi an toàn của firmware.
+Phòng thí nghiệm ảo (digital twin) cho mô hình giám sát mực nước bể chứa và điều khiển bơm tự động: Arduino Mega 2560 + HC-SR04 + Water Sensor + relay + bơm chìm 5 V + NodeMCU V3 (ESP8266) + cảm biến lưu lượng YF-S401 + LCD 1602 I2C + còi. Thành công là khi sinh viên dựng được mô hình thật khớp với bản số và giải thích được mọi hành vi an toàn của firmware.
 
 ## Positioning
 
@@ -21,7 +21,7 @@ Một mô hình tham số duy nhất (`js/design.js`) sinh ra cùng lúc mô hì
 ## Operating Context
 
 - Ba workspace: Vận hành (mô phỏng, điều khiển tiêu thụ, LCD và trạng thái phần cứng), Thí nghiệm (gây sự cố, thật ↔ Mega đo, nhật ký), Chế tạo (cây bộ phận, exploded view, mặt cắt, lắp ráp từng bước, thẻ bộ phận; Hồ sơ: thông số, BOM + CSV, bản vẽ, cắt vật liệu, nối dây, lắp ráp, so sánh, ảnh ngoài đời, in/PDF). Mô hình 3D là trung tâm; panel và điện thoại chỉ mở khi cần.
-- Điện thoại giả lập đại diện cho app di động thật nhận dữ liệu qua ESP-01: có trạng thái mất kết nối, dữ liệu cũ, cảnh báo khóa an toàn.
+- Điện thoại giả lập đại diện cho app di động thật nhận dữ liệu qua NodeMCU: có trạng thái mất kết nối, dữ liệu cũ, cảnh báo khóa an toàn.
 - Giá linh kiện lấy từ Điện tử Spider (dientuspider.com) ngày 18/11/2026.
 
 ## Capabilities and Constraints

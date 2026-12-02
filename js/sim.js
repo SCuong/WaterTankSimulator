@@ -1,4 +1,4 @@
-/* Mô phỏng vật lý nước + firmware Arduino Mega 2560 (cùng logic sẽ nạp vào mạch thật); ESP-01 chỉ là cầu Wi-Fi.
+/* Mô phỏng vật lý nước + firmware Arduino Mega 2560 (cùng logic sẽ nạp vào mạch thật); NodeMCU chỉ là cầu Wi-Fi; YF-S401 đếm xung lưu lượng trên ống cấp.
    Một đối tượng trạng thái duy nhất → 3D, điện thoại, bảng thí nghiệm cùng đọc từ đây. */
 (function (root) {
   'use strict';
@@ -8,6 +8,7 @@
   const DRY_WINDOW = 20, DRY_MIN_RISE = 2; // s, mm — đủ dài để bơm yếu (tắc một phần) không bị nhầm là chạy khô
   const RELAY_MIN_OFF = 5;  // s — nghỉ tối thiểu giữa 2 lần đóng relay (bảo vệ tiếp điểm, chống đóng cắt liên tục)
   const WS_WET = 300;       // ngưỡng ADC Water Sensor
+  const FLOW_MIN = 0.1, FLOW_DRY = 3; // L/phút, s — relay đóng ≥ 3 s mà YF-S401 báo dưới 0,1 L/phút → không có nước qua bơm
   const LOCKS = {
     LEAK: 'Rò rỉ: có nước trong khay hứng',
     SENSOR: 'Cảm biến HC-SR04 lỗi',
@@ -23,6 +24,7 @@
       mode: 'auto', pump: false, manualCmd: false, low: prev ? prev.low : 30, high: prev ? prev.high : 85, // ngưỡng lưu NVS
       lock: null, booting: 1.5, buf: [], filt: null, raw: null, echoUs: null, levelMm: null, pct: null,
       invalid: 0, spikes: 0, badHist: [], pumpOnAt: null, pumpOffAt: -1e9, riseLog: [], wifiLostAt: null, leakWet: false, flowLog: [], rate: 0, pings: 0,
+      flow: 0, pulseLog: [], // lưu lượng đo bằng YF-S401 (L/phút), đếm xung trong cửa sổ 1 s
       wsAdc: 0, relayCycles: prev ? prev.relayCycles : 0, holdOff: 0,
     };
   }
@@ -31,13 +33,14 @@
     const rng = (opts && opts.rng) || Math.random;
     const gauss = () => { let u = 0; while (!u) u = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng()); };
     const s = {
-      k: model.sim, t: 0, level: 0, res: 0, tray: 0, valve: 0, added: 0, stuckVal: null, resFull: false,
+      k: model.sim, t: 0, level: 0, res: 0, tray: 0, valve: 0, added: 0, stuckVal: null, resFull: false, pulses: 0,
       faults: { leak: false, sensor: 'ok', wifi: false, power: false, weak: false },
       q: { pump: 0, drain: 0, leak: 0, overflow: 0, spill: 0 },
       dev: newDev(), events: [], history: [], acc: { ctrl: 0, ping: 0, hist: 0 },
     };
-    s.level = 0.4 * s.k.usableH;
-    s.res = Math.min(s.k.resH - 25, 85);
+    // Hệ kín hai chai gần bằng nhau: chai nguồn giữ phần còn lại của tổng nước nên châm (Design sim.waterL) ứng với mực bình chứa hiện tại
+    s.fillRes = () => { s.res = clamp((s.k.waterL * 1e6 - s.level * s.k.tankArea) / s.k.resArea, s.k.minSub + 10, s.k.resH - 5); };
+    s.level = 0.4 * s.k.usableH; s.fillRes();
 
     const ev = (lvl, msg, src) => { s.events.push({ t: s.t, lvl, msg, src: src || 'dev' }); if (s.events.length > 200) s.events.shift(); };
     const connected = () => !s.faults.wifi && !s.faults.power;
@@ -108,6 +111,11 @@
       while (d.flowLog.length && s.t - d.flowLog[0][0] > 5) d.flowLog.shift();
       const f0 = d.flowLog[0];
       d.rate = f0 && f0[1] != null && d.levelMm != null && s.t > f0[0] ? (d.levelMm - f0[1]) / (s.t - f0[0]) * k.tankArea * 60 / 1e6 : 0; // L/phút
+      // YF-S401 ở ngắt D2: số xung nguyên trong 1 s gần nhất ÷ K = L/phút
+      d.pulseLog.push([s.t, Math.floor(s.pulses)]);
+      while (d.pulseLog.length > 1 && s.t - d.pulseLog[0][0] > 1) d.pulseLog.shift();
+      const p0 = d.pulseLog[0];
+      d.flow = s.t > p0[0] ? (Math.floor(s.pulses) - p0[1]) / (s.t - p0[0]) / k.flowK : 0;
 
       let want = d.pump, why = '';
       if (d.lock || d.pct == null) want = false;
@@ -123,7 +131,8 @@
         // So trung bình 3 s đầu và 3 s cuối cửa sổ: một số đo nhiễu đơn lẻ không làm khóa nhầm bơm yếu.
         const avg = (a) => a.reduce((x, e) => x + e[1], 0) / a.length, t0 = d.riseLog[0][0];
         const rise = avg(d.riseLog.filter((e) => s.t - e[0] <= 3)) - avg(d.riseLog.filter((e) => e[0] - t0 <= 3));
-        if (s.t - d.pumpOnAt >= DRY_WINDOW && rise < DRY_MIN_RISE) lock('DRY', `Tăng < ${DRY_MIN_RISE} mm trong ${DRY_WINDOW} s: nguồn cạn, tắc ống hoặc cảm biến treo.`);
+        if (s.t - d.pumpOnAt >= FLOW_DRY && d.flow < FLOW_MIN) lock('DRY', `Relay đóng ${FLOW_DRY} s mà YF-S401 không có xung (< ${FLOW_MIN} L/phút): nguồn cạn, bơm hỏng hoặc tắc ống.`);
+        else if (s.t - d.pumpOnAt >= DRY_WINDOW && rise < DRY_MIN_RISE) lock('DRY', `Tăng < ${DRY_MIN_RISE} mm trong ${DRY_WINDOW} s: nguồn cạn, tắc ống hoặc cảm biến treo.`);
         else if (s.t - d.pumpOnAt > k.maxRun) lock('TIMEOUT', `Quá ${k.maxRun} s liên tục.`);
       }
       if (d.lock) want = false;
@@ -143,15 +152,16 @@
       let ql = s.faults.leak && s.level > 1 ? 0.08 : 0;
       let qo = k.hasOverflow && s.level > k.overflowH ? Math.min(3, (s.level - k.overflowH) / 4 * 1.5) : 0;
       let qs = !k.hasOverflow && s.level > k.tankH ? Math.min(3, (s.level - k.tankH) / 2 * 1.5) : 0; // tràn miệng bình xuống khay
+      s.pulses += k.flowK * qp * dt; // F (Hz) = K × Q (L/phút)
       const inL = qp / 60 * dt, tankL = s.level * k.tankArea / 1e6;
       let outL = (qd + ql + qo + qs) / 60 * dt;
       if (outL > tankL + inL) { const f = (tankL + inL) / outL; qd *= f; ql *= f; qo *= f; qs *= f; outL = tankL + inL; }
       s.level = Math.max(0, s.level + (inL - outL) * 1e6 / k.tankArea);
       s.res += (-inL + (qd + qo) / 60 * dt) * 1e6 / k.resArea;
-      // Hộp nguồn đặt ngoài khay: nước xả/tràn về quá miệng hộp thì tràn ra bàn (mất khỏi hệ)
+      // Chai nguồn đặt ngoài khay: nước xả/tràn về quá miệng hộp thì tràn ra bàn (mất khỏi hệ)
       const resSpill = s.res > k.resH;
       if (resSpill) { s.added -= (s.res - k.resH) * k.resArea / 1e6; s.res = k.resH; }
-      if (resSpill && !s.resFull) ev('warn', 'Hộp nguồn đầy, nước tràn ra bàn. Rút bớt nước trong hộp nguồn.', 'lab');
+      if (resSpill && !s.resFull) ev('warn', 'Chai nguồn đầy, nước tràn ra bàn. Rút bớt nước trong chai nguồn.', 'lab');
       s.resFull = resSpill;
       s.tray += (ql + qs) / 60 * dt * 1000;
       s.q = { pump: qp, drain: qd, leak: ql + qs, overflow: qo, spill: qs };
@@ -212,8 +222,8 @@
     // Thao tác trên bàn thí nghiệm (tay người, không qua mạng).
     const lab = {
       valve(v) { s.valve = clamp(v, 0, 1); },
-      addWater(L) { const cap = (s.k.resH - 5 - s.res) * s.k.resArea / 1e6; const a = clamp(L, 0, Math.max(0, cap)); s.res += a * 1e6 / s.k.resArea; s.added += a; ev('lab', a > 0 ? `Châm ${a.toFixed(2)} L vào hộp nguồn.` : 'Hộp nguồn đã đầy, không châm thêm.', 'lab'); },
-      emptySource() { const target = 8; if (s.res > target) { s.added -= (s.res - target) * s.k.resArea / 1e6; s.res = target; } ev('lab', 'Rút gần cạn hộp nguồn (còn 8 mm).', 'lab'); },
+      addWater(L) { const cap = (s.k.resH - 5 - s.res) * s.k.resArea / 1e6; const a = clamp(L, 0, Math.max(0, cap)); s.res += a * 1e6 / s.k.resArea; s.added += a; ev('lab', a > 0 ? `Châm ${a.toFixed(2)} L vào chai nguồn.` : 'Chai nguồn đã đầy, không châm thêm.', 'lab'); },
+      emptySource() { const target = 8; if (s.res > target) { s.added -= (s.res - target) * s.k.resArea / 1e6; s.res = target; } ev('lab', 'Rút gần cạn chai nguồn (còn 8 mm).', 'lab'); },
       dryTray() { s.added -= s.tray / 1000; s.tray = 0; ev('lab', 'Lau khô khay hứng.', 'lab'); },
       fault(key, v) {
         if (s.faults[key] === v) return;
@@ -261,7 +271,7 @@
     return Object.assign(s, { step, cmd, lab, rebind, connected, totalL, lcd, buzzer });
   }
 
-  const Sim = { create, LOCKS, HARD_MAX, fmtClock, C_SOUND, RELAY_MIN_OFF, WS_WET };
+  const Sim = { create, LOCKS, HARD_MAX, fmtClock, C_SOUND, RELAY_MIN_OFF, WS_WET, FLOW_MIN };
   root.Sim = Sim;
   if (typeof module !== 'undefined') module.exports = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);

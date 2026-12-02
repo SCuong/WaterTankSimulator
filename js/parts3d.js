@@ -116,38 +116,69 @@
         return led(s, -14, 2.4, 8, 0x331111);
       },
 
-      espKit(g, P, tb) { // test board + ESP-01 + AMS1117 + chuyển mức
-        const s = at(g, P, 0);
-        box(s, tb.l, 9, tb.w, M.white, 0, 0, 0, true);
-        decal(s, tb.l - 2, tb.w - 2, M.breadboard, 0, 9.02, 0);
-        lod(box(s, 2.5, 0.2, tb.w - 6, M.dark, 0, 9, 0), 'cad');
-        // AMS1117: board xanh + IC SOT-223 + tụ tantalum
-        box(s, 22, 1.6, 17, M.pcbBlue, -tb.l / 2 + 14, 9, -tb.w / 2 + 11);
-        box(s, 6.5, 1.8, 3.5, M.chip, -tb.l / 2 + 14, 10.6, -tb.w / 2 + 11); lod(box(s, 3, 0.3, 1.6, M.tin, -tb.l / 2 + 14, 10.6, -tb.w / 2 + 8.5), 'fine');
-        lod(inst(s, 3.5, 2, 2.8, M.tantal, [[-tb.l / 2 + 8, 10.6, -tb.w / 2 + 6], [-tb.l / 2 + 20, 10.6, -tb.w / 2 + 6]], 'micro'), 'micro');
-        // Chuyển mức BSS138 ×4
-        box(s, 16, 1.6, 13, M.pcbBlue, tb.l / 2 - 11, 9, -tb.w / 2 + 9);
-        inst(s, 2.9, 1, 1.3, M.chip, [0, 1, 2, 3].map((i) => [tb.l / 2 - 16 + i * 3.4, 10.6, -tb.w / 2 + 9]), 'micro');
-        cyl(s, 4, 11, M.capBlue, -tb.l / 2 + 8, 9, tb.w / 2 - 7, 16); lod(cyl(s, 3.9, 0.3, M.silver, -tb.l / 2 + 8, 20, tb.w / 2 - 7, 16), 'fine');
-        { // lỗ breadboard nối với chân module (cùng hàng 5 lỗ); tọa độ cục bộ của test board, mặt trên y = 9
-          const ax = -tb.l / 2 + 14, az = -tb.w / 2 + 11, sx = tb.l / 2 - 11, sz = -tb.w / 2 + 9, ex = tb.l / 2 - 15 + 9.5, ez = tb.w / 2 - 10;
-          [['VIN', -2.54], ['GND', 0], ['VOUT', 2.54]].forEach(([nm, dx]) => pin('ams.' + nm, s, ax + dx, 9, az + 11.5, 'f'));
-          [['HV', -3.81], ['HV1', -1.27], ['HV2', 1.27], ['GND', 3.81]].forEach(([nm, dx]) => pin('lvl.' + nm, s, sx + dx, 9, sz + 9.5, 'f'));
-          [['LV', -3.81], ['LV1', -1.27], ['LV2', 1.27]].forEach(([nm, dx]) => pin('lvl.' + nm, s, sx + dx, 9, sz - 9.5, 'f'));
-          [['GND', 0], ['RX', 3]].forEach(([nm, i]) => pin('esp.' + nm, s, ex - 6.35, 9, ez - 3.81 + i * 2.54, 'f'));
-          [['TX', 0], ['EN', 1], ['VCC', 3]].forEach(([nm, i]) => pin('esp.' + nm, s, ex + 6.35, 9, ez - 3.81 + i * 2.54, 'f'));
+      // NodeMCU LoLin V3 58 × 31 (CH340G): ESP-12E ở đầu −X (ăng-ten mạch in thò ra mép), Micro USB ở đầu +X giữa 2 nút RST / FLASH.
+      // Hai hàng 15 chân đực cách 27,94 mm chĩa XUỐNG; board nằm trên 4 cọc đồng ở 4 lỗ góc, đầu Dupont cái chụp vào chân từ dưới.
+      nodemcu(g, P, SP) {
+        const s = at(g, P), L = SP.l, W = SP.w, H = SP.standoff, rz = SP.rowGap / 2, y1 = H + 1.6;
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const c = cyl(s, 2.7, H, M.gold, sx * (L / 2 - 2.6), 0, sz * (W / 2 - 2.6), 6); c.castShadow = true; lod(cyl(s, 2.6, 1.6, M.screw, sx * (L / 2 - 2.6), y1, sz * (W / 2 - 2.6), 6), 'fine'); }
+        box(s, L, 1.6, W, M.pcbEsp, 0, H, 0);
+        // ESP-12E 24 × 16: PCB module + vỏ chắn kim loại; vùng ăng-ten zigzag ở mép −X
+        box(s, 24, 0.8, 16, M.pcbBlack, -L / 2 + 12, y1, 0);
+        box(s, 15, 2.4, 12, M.silver, -L / 2 + 16.5, y1 + 0.8, 0);
+        lod(inst(s, 0.5, 0.05, 6.5, M.gold, [0, 1, 2, 3, 4].map((i) => [-L / 2 + 1.2 + i * 1.3, y1 + 0.8, 0]), 'fine'), 'fine');
+        // CH340G (SOIC-16), ổn áp AMS1117 (SOT-223), Micro USB, 2 nút bấm, LED xanh trên ESP-12E
+        chip(s, 10, 6, 1.6, 9, y1, -4, 8);
+        box(s, 6.5, 1.6, 3.5, M.chip, L / 2 - 14, y1, 8); lod(box(s, 3, 0.3, 1.6, M.tin, L / 2 - 14, y1, 10.5), 'fine');
+        box(s, 5.5, 2.8, 7.5, M.silver, L / 2 - 2.2, y1, 0); lod(box(s, 0.3, 1.6, 6, M.hole, L / 2 + 0.56, y1 + 0.6, 0), 'fine');
+        for (const sz of [-1, 1]) { box(s, 4, 1.4, 3, M.silver, L / 2 - 4, y1, sz * 9); lod(cyl(s, 0.9, 0.8, M.black, L / 2 - 4, y1 + 1.4, sz * 9, 12), 'fine'); }
+        smd(s, 14, -4, -12, 18, 12, 5);
+        // Header: miếng đệm nhựa dưới board + chân mạ vàng thò xuống 6 mm (và 2 mm trên mặt hàn)
+        const LEFT = ['A0', 'G', 'VU', 'S3', 'S2', 'S1', 'SC', 'S0', 'SK', 'G', '3V', 'EN', 'RST', 'G', 'VIN'], RIGHT = ['D0', 'D1', 'D2', 'D3', 'D4', '3V', 'G', 'D5', 'D6', 'D7', 'D8', 'RX', 'TX', 'G', '3V'];
+        const px = (i) => -17.78 + i * 2.54, pins = [];
+        for (const sz of [-1, 1]) { box(s, 15 * 2.54, 2.5, 2.54, M.hdr, 0, H - 2.5, sz * rz); for (let i = 0; i < 15; i++) pins.push([px(i), H - 8.5, sz * rz]); }
+        inst(s, 0.64, 11, 0.64, M.gold, pins, 'micro');
+        [['node.VIN', 14, 1], ['node.GND', 13, 1], ['node.RX', 11, -1], ['node.TX', 12, -1]].forEach(([k, i, sz]) => pin(k, s, px(i), H - 8.5, sz * rz, 'm', [0, -1, 0]));
+        void LEFT; void RIGHT; // thứ tự chân thật (in lụa trên texture), giữ để tra cứu khi đổi chân
+        return led(s, -L / 2 + 6, y1 + 1, -6, 0x112233);
+      },
+
+      // Test board mini SYB-170 47 × 35 (17 cột × 2 nửa 5 lỗ) + cầu chia áp: 1 kΩ (nâu-đen-đỏ) cột 3 → 8, 2 kΩ (đỏ-đen-đỏ) cột 8 → 13
+      divider(g, P) {
+        const s = at(g, P, 0), l = P.l, w = P.w, cx = (c) => (c - 8) * 2.54, rz = (r) => -3.81 - (4 - r) * 2.54; // r = 0..4 ↔ hàng a..e (nửa phía −Z)
+        box(s, l, 9, w, M.white, 0, 0, 0, true);
+        decal(s, l - 1.5, w - 1.5, M.bread170, 0, 9.02, 0);
+        lod(box(s, l - 3, 0.2, 2.2, M.dark, 0, 9, 0), 'cad');
+        const hcyl = (r, len, mat, x, y, z) => { const c = cyl(s, r, len, mat, 0, -len / 2, 0, 12); c.rotation.z = Math.PI / 2; c.position.set(x, y, z); return c; }; // trụ nằm theo X
+        const res = (c0, c1, r, bands) => { // thân 6,3 × Ø2,4 nằm ngang cách mặt board 3,4 mm, 2 chân bẻ vuông góc cắm xuống lỗ
+          const x0 = cx(c0), x1 = cx(c1), xm = (x0 + x1) / 2, z = rz(r), leg = (x1 - x0 - 6.3) / 2;
+          hcyl(1.2, 6.3, M.resBody, xm, 12.4, z);
+          bands.forEach((m, i) => lod(hcyl(1.25, 0.6, m, xm - 2 + i * 1.2, 12.4, z), 'fine'));
+          for (const x of [x0, x1]) box(s, 0.5, 3.6, 0.5, M.tin, x, 9, z);
+          for (const x of [x0 + leg / 2, x1 - leg / 2]) box(s, leg, 0.5, 0.5, M.tin, x, 12.15, z);
+        };
+        res(3, 8, 1, [M.bandBrown, M.black, M.bandRed, M.gold]);
+        res(8, 13, 3, [M.bandRed, M.black, M.bandRed, M.gold]);
+        pin('div.IN', s, cx(3), 9, rz(0), 'f'); pin('div.OUT', s, cx(8), 9, rz(4), 'f'); pin('div.GND', s, cx(13), 9, rz(0), 'f');
+      },
+
+      // YF-S401: thân đen 34 × 26 × 22, nắp tròn bắt 3 vít ở mặt +X, 2 đầu ống Ø7 dài 12 có ngạnh, gờ ra dây ở mặt +Z.
+      // Trục dòng chảy dọc Y (nước đi lên), dựng trong hệ cục bộ rồi xoay F.rot quanh Y.
+      flow(g, F, SP) {
+        const s = new THREE.Group(); s.position.set(F.x, F.y0, F.z); s.rotation.y = F.rot; g.add(s);
+        const bl = SP.barbL, r = SP.barbOD / 2, bodyH = SP.l - 2 * bl, yc = bl + bodyH / 2;
+        const xcyl = (rad, len, mat, x, y, z) => { const c = cyl(s, rad, len, mat, 0, -len / 2, 0, 24); c.rotation.z = -Math.PI / 2; c.position.set(x, y, z); return c; }; // trụ nằm theo X
+        for (const y of [0, SP.l - bl]) {
+          cyl(s, r, bl, M.black, 0, y, 0, 16);
+          for (const k of [0.3, 0.65]) { const t = new THREE.Mesh(new THREE.TorusGeometry(r + 0.4, 0.45, 6, 20), M.black); t.rotation.x = Math.PI / 2; t.position.set(0, y + bl * (y ? 1 - k : k), 0); s.add(lod(t, 'fine')); } // ngạnh giữ ống
         }
-        // ESP-01 24,8 × 14,3 cắm đứng trên header cái
-        const e = new THREE.Group(); e.position.set(tb.l / 2 - 15, 20, tb.w / 2 - 10); s.add(e);
-        box(e, 24.8, 1.6, 14.3, M.pcbEsp, 0, 0, 0);
-        chip(e, 5, 5, 0.85, 3, 1.6, 2, 8, true); // ESP8266EX QFN
-        chip(e, 5, 4, 1.5, 3, 1.6, -4, 4); // flash SOIC-8
-        lod(box(e, 3.2, 1, 2.5, M.silver, -1.5, 1.6, -4.5), 'fine'); // thạch anh 26 MHz
-        for (let i = 0; i < 4; i++) box(e, 4, 0.2, 0.6, M.gold, -9, 1.6, -4 + i * 2.6);
-        lod(box(e, 5.08, 8.5, 10.2, M.hdr, 9.5, -11.5, 0), 'fine'); // header cái dưới ESP
-        maleHeader(e, 4, 2, 9.5, -2.5, 0, true, false);
-        lod(box(e, 1.6, 0.6, 0.8, M.ledOff, 7, 1.6, 5.5), 'fine');
-        return led(e, 6, 2.4, 5, 0x112233);
+        box(s, 22, bodyH, SP.w, M.black, 0, bl, 0);
+        xcyl(11, 3, M.black, 12.5, yc, 0); // nắp buồng cánh quạt
+        for (const a of [0, 2.1, 4.2]) lod(xcyl(1.1, 0.4, M.screw, 14.2, yc + 8 * Math.cos(a), 8 * Math.sin(a)), 'fine');
+        box(s, 8, 6, 3, M.black, 6, bl + bodyH - 8, SP.w / 2 + 1.5); // gờ ra dây (mặt +Z)
+        // Mũi tên chiều dòng chảy đúc nổi ở mặt −Z: thân + đầu tam giác hướng lên
+        lod(box(s, 1.6, 10, 0.3, M.white, 0, yc - 7, -SP.w / 2 - 0.15), 'fine');
+        const head = new THREE.Mesh(new THREE.ConeGeometry(2.6, 4, 3), M.white); head.scale.set(1, 1, 0.08); head.position.set(0, yc + 5, -SP.w / 2 - 0.15); s.add(lod(head, 'fine'));
+        return s;
       },
 
       lcd(g, P, face) { // LCD 1602 80 × 36 + module I2C

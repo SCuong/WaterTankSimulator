@@ -209,7 +209,7 @@
           </div>
         </div>
         <button class="dk sim-only" id="dCtx" aria-pressed="false"><svg class="i"><use href="#i-panel-r"/></svg><span id="dCtxTxt">Điều khiển</span></button>
-        <button class="dk sim-only" id="dPhone" aria-pressed="false" aria-label="Điện thoại" data-tip="App nhận dữ liệu qua ESP-01"><svg class="i"><use href="#i-phone"/></svg><span>Điện thoại</span></button>
+        <button class="dk sim-only" id="dPhone" aria-pressed="false" aria-label="Điện thoại" data-tip="App nhận dữ liệu qua NodeMCU"><svg class="i"><use href="#i-phone"/></svg><span>Điện thoại</span></button>
         <button class="dk dk-pri build-only" id="dDoc" aria-label="Hồ sơ chế tạo"><svg class="i"><use href="#i-doc"/></svg><span>Hồ sơ</span></button>
       </div>
     </div>
@@ -224,7 +224,7 @@
           <div class="field-head"><label for="valve" id="valveLbl">Van xả (tiêu thụ)</label><output id="valveOut" for="valve">0 %</output></div>
           <input type="range" id="valve" min="0" max="100" step="5" value="0">
         </div>
-        <div class="ctl-row"><span>Hộp nguồn</span><button class="btn btn-sm" id="addWater"><svg class="i"><use href="#i-plus"/></svg>0,5 L</button></div>
+        <div class="ctl-row"><span>Chai nguồn</span><button class="btn btn-sm" id="addWater"><svg class="i"><use href="#i-plus"/></svg>0,5 L</button></div>
       </section>
       <section class="blk" aria-labelledby="loopH">
         <h3 class="blk-h" id="loopH">Vòng điều khiển</h3>
@@ -261,7 +261,7 @@
           </div>
         </section>
         <section class="blk">
-          <div class="ctl-row"><span>Hộp nguồn</span><button class="btn btn-sm" id="emptySrc" data-tip="Thử chống chạy khô"><svg class="i"><use href="#i-drain"/></svg>Rút cạn</button></div>
+          <div class="ctl-row"><span>Chai nguồn</span><button class="btn btn-sm" id="emptySrc" data-tip="Thử chống chạy khô"><svg class="i"><use href="#i-drain"/></svg>Rút cạn</button></div>
           <div class="ctl-row"><span>Khay hứng</span><button class="btn btn-sm" id="dryTray" data-tip="Sau rò rỉ: lau khô rồi RESET"><svg class="i"><use href="#i-towel"/></svg>Lau khô</button></div>
           <div class="ctl-row"><span>Arduino Mega</span><button class="btn btn-sm" id="resetBtn" data-tip="Khởi động lại firmware, xóa khóa an toàn"><svg class="i"><use href="#i-reset"/></svg>RESET</button></div>
         </section>
@@ -287,7 +287,7 @@
     <div class="phone">
       <div class="phone-screen" id="phone">
         <div class="p-status"><span id="pTime">08:00</span><span class="p-notch"></span><span class="p-icons"><svg id="pWifi" viewBox="0 0 20 14" width="16" height="12" aria-label="Wi-Fi"><path d="M1 4.5a13 13 0 0 1 18 0M4 7.6a8.5 8.5 0 0 1 12 0M7 10.6a4 4 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="12.6" r="1.2" fill="currentColor"/></svg><svg viewBox="0 0 24 12" width="22" height="11" aria-label="Pin"><rect x="0.5" y="0.5" width="20" height="11" rx="2.5" fill="none" stroke="currentColor"/><rect x="2" y="2" width="14" height="8" rx="1.2" fill="currentColor"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></span></div>
-        <div class="p-head"><div class="p-title"><h3>Bể chứa tầng thượng</h3><span id="pDev">Arduino Mega · ESP-01</span></div><span class="chip" id="pConn">Trực tuyến</span></div>
+        <div class="p-head"><div class="p-title"><h3>Bể chứa tầng thượng</h3><span id="pDev">Arduino Mega · NodeMCU</span></div><span class="chip" id="pConn">Trực tuyến</span></div>
         <div class="p-body">
           <div class="p-banner" id="pOffline" hidden></div>
           <div class="p-alert" id="pAlert" role="alert" hidden><svg class="i"><use href="#i-alert"/></svg><div><strong id="pAlertT"></strong><span id="pAlertD"></span></div><button id="pAck">Xác nhận</button></div>
@@ -351,7 +351,7 @@
     </nav>
     <div class="doc-body">
       <article class="paper" id="d-params">
-        <header class="sec-h"><h2>Thông số</h2><div class="sec-meta"><span data-tip="Nhập kích thước thật đo bằng thước kẹp; bản vẽ, ống, dây, miếng cắt, BOM và 3D tự tính lại.">Kích thước thật của bình và hộp</span><button class="btn btn-sm btn-ghost" id="resetParams"><svg class="i"><use href="#i-reset"/></svg>Mặc định</button></div></header>
+        <header class="sec-h"><h2>Thông số</h2><div class="sec-meta"><span data-tip="Nhập kích thước thật đo bằng thước kẹp; bản vẽ, ống, dây, miếng cắt, BOM và 3D tự tính lại.">Kích thước thật của hai chai</span><button class="btn btn-sm btn-ghost" id="resetParams"><svg class="i"><use href="#i-reset"/></svg>Mặc định</button></div></header>
         <div id="paramForm"></div>
         <div id="derived"></div>
       </article>
@@ -383,12 +383,12 @@
 <script src="vendor/RGBELoader.js"></script>
 <script src="vendor/RoundedBoxGeometry.js"></script>
 <script>THREE.OrbitControls || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"><\/script>')</script>
-<script src="js/design.js?v=9"></script>
-<script src="js/sim.js?v=2"></script>
+<script src="js/design.js?v=10"></script>
+<script src="js/sim.js?v=3"></script>
 <script src="js/lab3d.js?v=12"></script>
-<script src="js/parts3d.js?v=13"></script>
-<script src="js/scene3d.js?v=25"></script>
-<script src="js/drawings.js"></script>
-<script src="js/app.js?v=11"></script>
+<script src="js/parts3d.js?v=14"></script>
+<script src="js/scene3d.js?v=31"></script>
+<script src="js/drawings.js?v=2"></script>
+<script src="js/app.js?v=13"></script>
 </body>
 </html>

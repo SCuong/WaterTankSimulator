@@ -30,7 +30,8 @@
       ledOff: std(0xe8e2c8, 0.3), screw: std(0xc9cdd1, 0.3, 1), tantal: std(0xd9a514, 0.45), bezel: std(0x8e959c, 0.35, 0.85),
       cup: new THREE.MeshPhysicalMaterial({ color: 0xeef4f6, transparent: true, opacity: 0.45, roughness: 0.3 }),
       relayLabel: new THREE.MeshStandardMaterial({ map: decalTex('relay'), roughness: 0.3 }),
-      breadboard: new THREE.MeshStandardMaterial({ map: decalTex('bread'), roughness: 0.8 }),
+      bread170: new THREE.MeshStandardMaterial({ map: decalTex('bread170'), roughness: 0.8 }),
+      resBody: std(0xd9c39a, 0.6), bandBrown: std(0x6b3d1e, 0.6), bandRed: std(0xc0281e, 0.6),
       grille: new THREE.MeshStandardMaterial({ map: decalTex('grille'), roughness: 0.55, metalness: 0.4 }),
       // Giấy đục: để ở lượt vẽ opaque thì nước (transmission) mới khúc xạ được thước phía sau
       ruler: new THREE.MeshStandardMaterial({ map: decalTex('ruler'), roughness: 0.85, side: THREE.DoubleSide }),
@@ -39,7 +40,8 @@
       menis: new THREE.MeshPhysicalMaterial({ color: 0xf4fbfc, roughness: 0.1, transparent: true, opacity: 0.6, depthWrite: false }),
       silver: std(0xc6cace, 0.35, 0.6), white: std(0xf0f0ee, 0.8), rubber: std(0x262626, 0.95), dark: std(0x0b0c0d, 0.9),
       gold: std(0xc8a548, 0.35, 0.6), termBlue: std(0x2d6fd0, 0.5), valve: std(0x2b6c8f, 0.5),
-      hc: std(0x1f5aa6, 0.55), buzz: std(0x111111, 0.6),
+      hc: std(0x1f5aa6, 0.55), buzz: std(0x111111, 0.6), peg: std(0xcfa96b, 0.85),
+      hotGlue: new THREE.MeshPhysicalMaterial({ color: 0xf6f3e8, roughness: 0.25, transparent: true, opacity: 0.7 }),
       edge: new THREE.LineBasicMaterial({ color: 0x5b6472, transparent: true, opacity: 0.7 }),
       glassEdge: new THREE.LineBasicMaterial({ color: 0x4f9fbf, transparent: true, opacity: 0.75 }),
       drop: new THREE.MeshBasicMaterial({ color: 0x8fdcf7 }),
@@ -59,11 +61,10 @@
       x.font = '700 64px Arial'; x.fillText('SONGLE', w / 2, 90); x.font = '700 46px Arial'; x.fillText('SRD-05VDC-SL-C', w / 2, 170);
       x.font = '400 34px Arial'; ['10A 250VAC 10A 125VAC', '10A 30VDC  10A 28VDC'].forEach((t, i) => x.fillText(t, w / 2, 245 + i * 50));
     });
-    if (kind === 'bread') return canvasTex(1024, 662, (x, w, h) => { // test board: lưới lỗ 2,54 mm + vạch nguồn đỏ/xanh
-      x.fillStyle = '#f3f1ea'; x.fillRect(0, 0, w, h); const px = w / 85, pitch = 2.54 * px;
-      x.fillStyle = '#3c3c3c'; for (let c = 0; c < 32; c++) for (let r = 0; r < 20; r++) { if (r === 2 || r === 9 || r === 10 || r === 17) continue; x.fillRect(22 + c * pitch, 26 + r * pitch, pitch * 0.42, pitch * 0.42); }
-      x.fillStyle = '#d03030'; x.fillRect(16, 14, w - 32, 4); x.fillRect(16, h - 18, w - 32, 4); x.fillStyle = '#2050c0'; x.fillRect(16, 20 + 2 * pitch, w - 32, 4); x.fillRect(16, h - 24 - 2 * pitch, w - 32, 4);
-      x.fillStyle = '#d9d6cc'; x.fillRect(0, h / 2 - 8, w, 16);
+    if (kind === 'bread170') return canvasTex(1024, 760, (x, w, h) => { // test board mini SYB-170 (decal 45,5 × 33,5 mm): 17 cột × 2 nửa 5 lỗ, bước 2,54 mm, không thanh nguồn
+      x.fillStyle = '#f3f1ea'; x.fillRect(0, 0, w, h); const px = w / 45.5, p = 2.54 * px, s = p * 0.42;
+      x.fillStyle = '#3c3c3c'; for (let c = 0; c < 17; c++) for (let r = 0; r < 10; r++) { const zr = r < 5 ? -13.97 + r * 2.54 : 3.81 + (r - 5) * 2.54; x.fillRect(w / 2 + (c - 8) * p - s / 2, h / 2 + zr * px - s / 2, s, s); }
+      x.fillStyle = '#d9d6cc'; x.fillRect(0, h / 2 - p * 0.45, w, p * 0.9);
     });
     if (kind === 'grille') return canvasTex(256, 256, (x, w, h) => { // lưới kim loại đầu dò siêu âm
       x.fillStyle = '#2b2d30'; x.fillRect(0, 0, w, h); x.fillStyle = '#0c0d0e';
@@ -101,7 +102,13 @@
       hc: pcb('#1a4f9e', (x, w, h) => { silk(x, 'HC-SR04', w / 2, h / 2, 54, '#f4f4ef', 'center'); silk(x, 'T', 120, h - 50, 40); silk(x, 'R', w - 150, h - 50, 40); silk(x, 'VCC TRIG ECHO GND', w / 2, 60, 28, '#f4f4ef', 'center'); }),
       ws: pcb('#c4231d', (x, w, h) => { x.fillStyle = '#d9d9d6'; for (let i = 0; i < 10; i++) x.fillRect(20, 30 + i * 46, 640, 18); silk(x, 'S + -', w - 120, h / 2, 44, '#f4f4ef', 'center'); }),
       buzz: pcb('#1d55a8', (x, w, h) => silk(x, 'VCC I/O GND', 40, h - 60, 40)),
-      esp: pcb('#121314', (x, w, h) => { x.strokeStyle = '#c9a74a'; x.lineWidth = 6; x.beginPath(); x.moveTo(40, 60); for (let i = 0; i < 6; i++) x.lineTo(40 + (i % 2 ? 160 : 0), 60 + i * 60); x.stroke(); silk(x, 'ESP-01', w - 260, h - 60, 44); }),
+      // NodeMCU LoLin V3: mạch đen, chữ lụa trắng, nhãn chân dọc hai mép (ảnh 1024 × 512 ↔ board 58 × 31, đầu ăng-ten bên trái)
+      node: pcb('#141516', (x, w, h) => {
+        const kx = w / 58, L = ['A0', 'G', 'VU', 'S3', 'S2', 'S1', 'SC', 'S0', 'SK', 'G', '3V', 'EN', 'RST', 'G', 'VIN'], R = ['D0', 'D1', 'D2', 'D3', 'D4', '3V', 'G', 'D5', 'D6', 'D7', 'D8', 'RX', 'TX', 'G', '3V'];
+        for (let i = 0; i < 15; i++) { const px = w / 2 + (-17.78 + i * 2.54) * kx; silk(x, R[i], px, 70, 19, '#f4f4ef', 'center'); silk(x, L[i], px, h - 70, 19, '#f4f4ef', 'center'); }
+        silk(x, 'NodeMcu V3', w * 0.62, h / 2 - 26, 40, '#f4f4ef', 'center'); silk(x, 'LoLin · CH340G', w * 0.62, h / 2 + 26, 26, '#f4f4ef', 'center');
+        x.fillStyle = '#c9a74a'; for (const [hx, hy] of [[44, 44], [44, h - 44], [w - 44, 44], [w - 44, h - 44]]) { x.beginPath(); x.arc(hx, hy, 22, 0, 7); x.fill(); }
+      }),
       foam: canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#808080'; x.fillRect(0, 0, w, h); noise(x, w, h, 6000, 0.35, '255,255,255'); noise(x, w, h, 6000, 0.35, '0,0,0'); }, false),
     };
   }
@@ -170,7 +177,7 @@
       abs: real ? { color: 0xd8d9d5, roughness: 0.55, bumpMap: T.foam, bumpScale: 0.08 } : { color: 0xd9dbd5, roughness: 0.75, bumpMap: null },
       pcbBlue: real ? { color: 0x123f8a, roughness: 0.5, envMapIntensity: 0.55 } : { color: 0x1f5aa6, roughness: 0.55, envMapIntensity: 1 },
       pcbGreen: real ? { color: 0x1f5e2a, roughness: 0.5, envMapIntensity: 0.55 } : { color: 0x2f7a3a, roughness: 0.55, envMapIntensity: 1 },
-      pcbMega: pcbP(T.mega), pcbRelay: pcbP(T.relay), hc: pcbP(T.hc), pcbRed: pcbP(T.ws), pcbBuzz: pcbP(T.buzz), pcbEsp: pcbP(T.esp),
+      pcbMega: pcbP(T.mega), pcbRelay: pcbP(T.relay), hc: pcbP(T.hc), pcbRed: pcbP(T.ws), pcbBuzz: pcbP(T.buzz), pcbEsp: pcbP(T.node),
       silver: real ? { roughness: 0.22, metalness: 1 } : { roughness: 0.35, metalness: 0.6 },
       gold: real ? { roughness: 0.25, metalness: 1 } : { roughness: 0.35, metalness: 0.6 },
       black: real ? { color: 0x121315, roughness: 0.5 } : { color: 0x1c1e21, roughness: 0.55 },
@@ -340,13 +347,15 @@
       box(g, P.X - 2 * T, wallH, T, M.formex, P.x, 0, P.z - P.Z / 2 + T / 2, true);
     }
     if (has('splash')) { g = part('splash'); box(g, T, m.splash.h, m.splash.len, M.formex, m.splash.x, 0, 0, true); }
-    if (has('lcdPanel')) {
-      const Lp = m.E.lcdPanel, w = Lp.w, h = Lp.h, ww = m.SPEC.lcd.winL, wh = m.SPEC.lcd.winW, cy = 42;
+    if (has('lcdPanel')) { // khung LCD: mặt trước E2 có cửa sổ, 2 vách E3, nắp E4; hở lưng và đáy
+      const Lp = m.E.lcdPanel, w = Lp.w, h = Lp.h, ww = m.SPEC.lcd.winL, wh = m.SPEC.lcd.winW, cy = m.E.lcd.y, zb = Lp.z - T / 2 - (Lp.d - T) / 2;
       g = part('lcdPanel');
       box(g, w, cy - wh / 2, T, M.formex, Lp.x, 0, Lp.z, true);
       box(g, w, h - cy - wh / 2, T, M.formex, Lp.x, cy + wh / 2, Lp.z, true);
       box(g, (w - ww) / 2, wh, T, M.formex, Lp.x - (w + ww) / 4, cy - wh / 2, Lp.z, true);
       box(g, (w - ww) / 2, wh, T, M.formex, Lp.x + (w + ww) / 4, cy - wh / 2, Lp.z, true);
+      for (const s of [-1, 1]) box(g, T, h - T, Lp.d - T, M.formex, Lp.x + s * (w / 2 - T / 2), 0, zb, true);
+      box(g, w, T, Lp.d - T, M.formex, Lp.x, h - T, zb, true);
     }
 
     // Khay hứng
@@ -362,49 +371,62 @@
     g = part('ws');
     dyn.leds.ws = P3.ws(g, W);
 
+    // Chai Aquafina 1,5 L cắt bỏ cổ: thân trụ PET mỏng, 4 gân vòng đúc ở nửa dưới, đáy bo tròn, mép cắt trần (không gờ).
+    // Một khối tiện có độ dày thành (≥ 1,2 mm cho đủ hình khi khúc xạ); đáy phẳng là 2 đĩa riêng: điểm profile trên trục tiện
+    // làm pháp tuyến suy biến → vệt sáng nan quạt dưới đáy. Dùng chung cho bình chứa và bình nguồn.
+    function bottle(g, B, mat, ro) {
+      const rO = B.OD / 2, rI = rO - Math.max(1.2, B.wall), cR = 9, H = B.H + B.wall, pts = [[rI - cR, B.wall], [rI, B.wall + cR]];
+      const ribs = [0.18, 0.28, 0.38, 0.48].map((f) => H * f); // gân tay cầm: rãnh nông 1 mm
+      for (const y of ribs) pts.push([rI, y - 3], [rI - 1, y], [rI, y + 3]);
+      pts.push([rI, H], [rO, H]);
+      for (const y of ribs.slice().reverse()) pts.push([rO, y + 3], [rO - 1, y], [rO, y - 3]);
+      pts.push([rO, cR], [rO - cR, 0]);
+      const shell = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 72), mat); shell.position.set(B.x, B.y0, B.z); shell.renderOrder = ro; g.add(shell);
+      for (const [r, y, rx] of [[rI - cR, B.wall, -Math.PI / 2], [rO - cR, 0, Math.PI / 2]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(r, 72), mat); d.rotation.x = rx; d.position.set(B.x, B.y0 + y, B.z); d.renderOrder = ro; g.add(d); }
+      lod(ring(g, rO, 0.9, M.glassEdge, B.x, B.y0 + H, B.z), 'cad'); lod(ring(g, rO, 0.7, M.glassEdge, B.x, B.y0 + 0.5, B.z), 'cad');
+      return { rO, rI };
+    }
     // Bình chứa
     const Tk = m.tank;
     g = part('tank');
-    // Vỏ bình là một khối tiện tròn có độ dày thành, đáy bo và gờ miệng: khúc xạ đúng hai mặt nhựa
-    const rO = Tk.OD / 2, rI = rO - Math.max(1.2, Tk.wall), cR = 3.5, rimH = Tk.rim - Tk.y0;
-    const prof = [[rI - cR, Tk.wall], [rI, Tk.wall + cR], [rI, rimH], [rO + 1.4, rimH], [rO + 1.4, rimH - 2.4], [rO, rimH - 2.4], [rO, cR], [rO - cR, 0]].map(([r, y]) => new THREE.Vector2(r, y));
-    const shell = new THREE.Mesh(new THREE.LatheGeometry(prof, 72), M.pet); shell.position.set(Tk.x, Tk.y0, Tk.z); shell.renderOrder = 3; g.add(shell);
-    // Đáy phẳng là hai đĩa riêng: điểm profile nằm trên trục tiện làm pháp tuyến suy biến → vệt sáng nan quạt dưới đáy
-    for (const [r, y, rx] of [[rI - cR, Tk.wall, -Math.PI / 2], [rO - cR, 0, Math.PI / 2]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(r, 72), M.pet); d.rotation.x = rx; d.position.set(Tk.x, Tk.y0 + y, Tk.z); d.renderOrder = 3; g.add(d); }
-    lod(ring(g, rO, 0.9, M.glassEdge, Tk.x, Tk.rim, Tk.z), 'cad'); lod(ring(g, rO, 0.7, M.glassEdge, Tk.x, Tk.y0 + 0.5, Tk.z), 'cad');
+    const { rO, rI } = bottle(g, Tk, M.pet, 3);
     for (let h = 0; h <= m.usableH; h += 10) { const a = -2.4; lod(box(g, h % 50 ? 4 : 9, 0.6, 0.8, M.silver, Tk.x + Math.cos(a) * (rO + 0.4), Tk.yIn + h, Tk.z - Math.sin(a) * (rO + 0.4)), 'cad').rotation.y = a; }
     // Thước giấy mm dán dọc thân (như hướng dẫn lắp), vạch 0 trùng đáy trong
     const th0 = Math.atan2(Math.cos(-2.4), -Math.sin(-2.4)), rul = new THREE.Mesh(new THREE.CylinderGeometry(rO + 0.25, rO + 0.25, 212, 16, 1, true, th0 - 0.17, 0.34), M.ruler);
     rul.position.set(Tk.x, Tk.yIn - 6 + 106, Tk.z); g.add(lod(rul, 'fine'));
     if (m.has.drain) ring(g, 4.2, 0.9, M.dark, Tk.x - Tk.OD / 2, Tk.yIn + m.drainH, Tk.z, 0, Math.PI / 2);
     if (m.has.overflow) ring(g, 4.2, 0.9, M.dark, Tk.x, Tk.yIn + m.overflowH, Tk.z - Tk.OD / 2, 0);
-    dyn.tankWater = cyl(g, p.tankD / 2 - 0.3, 1, M.water, Tk.x, Tk.yIn, Tk.z, 56); dyn.tankWater.renderOrder = 1;
-    dyn.menis = lod(ring(g, p.tankD / 2 - 0.9, 0.9, M.menis, Tk.x, 0, Tk.z), 'fine'); // vạch sáng mặt nước bám thành bình (meniscus)
+    const rW = Math.min(p.tankD / 2, rI - 1) - 0.3; // khối nước nằm trong lòng gân (thành vẽ dày 1,2 mm, chai thật 0,3 mm)
+    dyn.tankWater = cyl(g, rW, 1, M.water, Tk.x, Tk.yIn, Tk.z, 56); dyn.tankWater.renderOrder = 1;
+    dyn.menis = lod(ring(g, rW - 0.6, 0.9, M.menis, Tk.x, 0, Tk.z), 'fine'); // vạch sáng mặt nước bám thành bình (meniscus)
     dyn.lowRing = ring(g, Tk.OD / 2 + 1.2, 0.8, M.lowRing, Tk.x, 0, Tk.z);
     dyn.highRing = ring(g, Tk.OD / 2 + 1.2, 0.8, M.highRing, Tk.x, 0, Tk.z);
 
-    // Giá đỡ + HC-SR04
+    // Giá đỡ + HC-SR04. Đơn giản: thanh mica gác miệng chai + 2 cữ. Chi tiết: trụ sau (3 lớp Formex) + thanh ngang + 2 ke tam giác
     const B = m.bridge, bt = B.t, bmat = m.variant === 'simple' ? M.mica : M.formex;
     g = part('bridge');
     box(g, B.l, bt, B.w, bmat, B.x, B.y, B.z, true);
     for (const h of B.holes) { const c = new THREE.Mesh(new THREE.CircleGeometry(h.d / 2, 32), M.dark); c.rotation.x = -Math.PI / 2; c.position.set(B.x + h.x, B.y + bt + 0.1, B.z + h.z); g.add(c); }
-    for (const s of [-1, 1]) box(g, bt, 10, 15, bmat, B.x + s * (Tk.OD / 2 + bt / 2 + 0.5), B.y - 10, B.z, true);
+    if (!B.post) for (const s of [-1, 1]) box(g, bt, 10, 15, bmat, B.x + s * (Tk.OD / 2 + bt / 2 + 0.5), B.y - 10, B.z, true);
+    else {
+      const Po = B.post;
+      for (let i = 0; i < 3; i++) box(g, Po.w, Po.h, T, M.formex, Po.x, 0, Po.z - Po.d / 2 + T / 2 + i * T, true); // 3 lớp D2 dán chồng
+      const tri = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(38, 0), new THREE.Vector2(0, -38)]); // ke D3 dưới mối thanh – trụ
+      for (const s of [-1, 1]) {
+        const geo = new THREE.ExtrudeGeometry(tri, { depth: T, bevelEnabled: false }); geo.rotateY(-Math.PI / 2);
+        const k = new THREE.Mesh(geo, M.formex); k.position.set(Po.x + s * (Po.w / 2 - 6) + T / 2, B.y, Po.z + Po.d / 2); k.castShadow = true; k.receiveShadow = true; g.add(k);
+      }
+    }
     g = part('hcsr04');
     const yP = B.y + bt;
     P3.hcsr04(g, Tk.x, yP, Tk.z, m.SPEC.hc);
 
-    // Bình / hộp nguồn + bơm
+    // Bình nguồn: chai Aquafina thứ hai đứng thẳng trên đế / bàn
     const R = m.res;
     g = part('reservoir');
-    // Hộp nhựa thực phẩm: thành bo góc R14, đáy 1,5 mm, gờ miệng (đúng kích thước lòng hộp trong thông số)
-    const rr = (L, W, r) => { const sh = new THREE.Shape(), x0 = -L / 2, y0 = -W / 2; sh.moveTo(x0 + r, y0); sh.lineTo(x0 + L - r, y0); sh.quadraticCurveTo(x0 + L, y0, x0 + L, y0 + r); sh.lineTo(x0 + L, y0 + W - r); sh.quadraticCurveTo(x0 + L, y0 + W, x0 + L - r, y0 + W); sh.lineTo(x0 + r, y0 + W); sh.quadraticCurveTo(x0, y0 + W, x0, y0 + W - r); sh.lineTo(x0, y0 + r); sh.quadraticCurveTo(x0, y0, x0 + r, y0); return sh; };
-    const ext = (sh, d) => { const geo = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 8 }); geo.rotateX(-Math.PI / 2); return geo; };
-    const ring2 = (L, W, r, t) => { const sh = rr(L + 2 * t, W + 2 * t, r + t); sh.holes.push(rr(L, W, r)); return sh; };
-    const resMesh = (geo, y) => { const me = new THREE.Mesh(geo, M.resPet); me.position.set(R.x, y, R.z); me.renderOrder = 2; g.add(me); return me; };
-    resMesh(ext(ring2(R.L, R.W, 14, 1.5), R.H), 0); resMesh(ext(rr(R.L + 3, R.W + 3, 15.5), 1.5), 0); resMesh(ext(ring2(R.L + 3, R.W + 3, 15.5, 3), 2.5), R.H - 2.5);
-    const rb = new THREE.BoxGeometry(R.L, R.H, R.W), rbe = new THREE.LineSegments(new THREE.EdgesGeometry(rb), M.glassEdge); rbe.position.set(R.x, R.H / 2, R.z); g.add(lod(rbe, 'cad')); rb.dispose();
-    const wgeo = ext(rr(R.L - 0.6, R.W - 0.6, 13.6), 1); wgeo.translate(0, -0.5, 0);
-    dyn.resWater = new THREE.Mesh(wgeo, M.water); dyn.resWater.position.set(R.x, 1.5, R.z); dyn.resWater.renderOrder = 1; g.add(dyn.resWater);
+    const rb = bottle(g, Object.assign({ y0: 0 }, R), M.resPet, 2);
+    if (m.resInY != null) ring(g, 4.2, 0.9, M.dark, R.x + R.OD / 2, m.resInY, R.z, 0, Math.PI / 2); // lỗ ống xả ở thành phải
+    dyn.resWater = cyl(g, Math.min(R.D / 2, rb.rI - 1) - 0.3, 1, M.water, R.x, R.yIn, R.z, 56); dyn.resWater.renderOrder = 1;
     const Pu = m.pump;
     g = part('pump');
     const pin = new THREE.Group(); g.add(pin); dyn.pumpInner = pin;
@@ -435,7 +457,7 @@
       g = part('ctrlBox');
       box(g, c.W, wl, c.L, M.abs, c.x, 0, c.z, true);
       for (const s of [-1, 1]) { box(g, wl, hb, c.L, M.abs, c.x + s * (c.W / 2 - wl / 2), 0, c.z, true); box(g, c.W - 2 * wl, hb, wl, M.abs, c.x, 0, c.z + s * (c.L / 2 - wl / 2), true); }
-      for (const z of [-60, -20, 20]) { const h = new THREE.Mesh(new THREE.CircleGeometry(4, 20), M.dark); h.rotation.y = -Math.PI / 2; h.position.set(c.x - c.W / 2 - 0.1, 40, z); g.add(h); }
+      for (const z of E.boxHoles) { const h = new THREE.Mesh(new THREE.CircleGeometry(4, 20), M.dark); h.rotation.y = -Math.PI / 2; h.position.set(c.x - c.W / 2 - 0.1, 40, z); g.add(h); }
       g = part('ctrlLid');
       const wz = E.lcd.z, ww = m.SPEC.lcd.winL, wh = m.SPEC.lcd.winW, y0 = c.H - wl;
       box(g, c.W, wl, (wz - ww / 2) - (c.z - c.L / 2), M.abs, c.x, y0, ((c.z - c.L / 2) + (wz - ww / 2)) / 2, true);
@@ -444,7 +466,8 @@
     }
     g = part('mega'); Object.assign(dyn.leds, P3.mega(g, E.mega, m.SPEC.mega));
     g = part('relay'); dyn.leds.relay = P3.relay(g, E.relay);
-    g = part('espKit'); dyn.leds.esp = P3.espKit(g, E.tb, E.tb);
+    g = part('nodemcu'); dyn.leds.esp = P3.nodemcu(g, E.node, m.SPEC.node); if (E.tb) P3.divider(g, E.tb);
+    g = part('flow'); P3.flow(g, m.flow, m.SPEC.flow);
     g = part('buzzer'); dyn.buzz = P3.buzzer(g, E.buzz);
     g = part('power'); P3.power(g, E.jack);
     g = part('lcd');
@@ -514,11 +537,11 @@
       blobTex = { rect: blob(false), round: blob(true) };
     }
     rootG.updateMatrixWorld(true);
-    for (const id of ['base', 'platform', 'tray', 'reservoir', 'tank', 'megaBox', 'ctrlBox', 'splash', 'lcdPanel']) {
+    for (const id of ['base', 'platform', 'tray', 'reservoir', 'tank', 'megaBox', 'ctrlBox', 'splash', 'lcdPanel', ...(m.post ? ['bridge'] : [])]) { // trụ sau chạm đế; thanh mica bản đơn giản thì không
       if (!parts[id]) continue;
       const b = new THREE.Box3().setFromObject(parts[id].g); if (b.isEmpty()) continue;
       const sx = b.max.x - b.min.x, sz = b.max.z - b.min.z, pad = 1.6; // lõi ≈ đáy vật, phần mờ tràn ra ngoài
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(sx * pad, sz * pad), new THREE.MeshBasicMaterial({ map: id === 'tank' ? blobTex.round : blobTex.rect, color: 0x000000, transparent: true, opacity: id === 'base' ? 0.32 : 0.42, depthWrite: false }));
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(sx * pad, sz * pad), new THREE.MeshBasicMaterial({ map: id === 'tank' || id === 'reservoir' ? blobTex.round : blobTex.rect, color: 0x000000, transparent: true, opacity: id === 'base' ? 0.32 : 0.42, depthWrite: false }));
       pl.rotation.x = -Math.PI / 2; pl.position.set((b.min.x + b.max.x) / 2, b.min.y + 0.25, (b.min.z + b.max.z) / 2); pl.renderOrder = -1; fxG.add(pl);
     }
   }
@@ -593,13 +616,14 @@
   // Dây rời chân cắm → hạ xuống mặt đế ngay cạnh module → chạy vuông góc trong kênh, xếp song song theo làn → lên chân đích.
   // Đường đi = đường ngắn nhất trên lưới kênh (Dijkstra). Dây rút đặt mỗi ~40 mm nơi có ≥ 2 dây chung kênh.
   let HR = { runs: [], ties: [], lines: [], boxes: {} };
-  const LANE = 1.55, TIE_STEP = 40;
-  function roundPath(pts, r) { // polyline → đường cong có góc bo R (dây Dupont không gập gãy)
+  const LANE = 1.55, TIE_STEP = 40, SWAY = 1, PEG_R = 2;
+  const DUP = { len: 200, end: 14, joint: 22, slack: 20 }; // mm: dây Dupont bán sẵn, đầu cắm, đoạn chồng ở mối nối, độ chùng chừa lại
+  function roundPath(pts, r) { // polyline → đường cong có góc bo R (dây Dupont không gập gãy); điểm có .ri/.ro = góc vòng quanh cọc
     const q = pts.filter((p, i) => i === 0 || p.distanceTo(pts[i - 1]) > 0.3), path = new THREE.CurvePath();
     let cur = q[0];
     for (let i = 1; i < q.length - 1; i++) {
-      const a = q[i - 1], b = q[i], c = q[i + 1], rr = Math.min(r, b.distanceTo(a) / 2, b.distanceTo(c) / 2);
-      const p0 = b.clone().addScaledVector(a.clone().sub(b).normalize(), rr), p1 = b.clone().addScaledVector(c.clone().sub(b).normalize(), rr);
+      const a = q[i - 1], b = q[i], c = q[i + 1], ri = Math.min(b.ri || r, b.distanceTo(a) / 2), ro = Math.min(b.ro || r, b.distanceTo(c) / 2);
+      const p0 = b.clone().addScaledVector(a.clone().sub(b).normalize(), ri), p1 = b.clone().addScaledVector(c.clone().sub(b).normalize(), ro);
       if (cur.distanceTo(p0) > 0.05) path.add(new THREE.LineCurve3(cur, p0));
       path.add(new THREE.QuadraticBezierCurve3(p0, b, p1)); cur = p1;
     }
@@ -644,17 +668,54 @@
     const lane = {}; L.forEach((l) => { const us = R.filter((r) => r.segs.some((sg) => sg.l === l)); lane[l.id] = new Map(us.map((r, i) => [r, (i - (us.length - 1) / 2) * LANE])); });
     const off = (l, r) => lane[l.id].get(r) || 0;
     const at = (l, t, o, y) => (l.axis === 'x' ? new THREE.Vector3(l.c + o, y, t) : new THREE.Vector3(t, y, l.c + o));
-    HR = { runs: [], ties: [], lines: L.map((l) => ({ id: l.id, axis: l.axis, c: l.c, lo: l.lo, hi: l.hi, name: l.name })), boxes: {} };
-    for (const r of R) {
+    HR = { runs: [], ties: [], posts: [], joints: [], lines: L.map((l) => ({ id: l.id, axis: l.axis, c: l.c, lo: l.lo, hi: l.hi, name: l.name })), boxes: {} };
+    // Khoảng từ tim kênh l tới mép sợi trong cùng (phía s) trong số các dây thật sự đi qua giao điểm tc — cọc đặt sát mép này, không theo cả bó
+    const inner = (l, tc, s) => Math.max(...R.flatMap((q) => q.segs.filter((sg) => sg.l === l && Math.min(sg.t0, sg.t1) <= tc + 0.01 && Math.max(sg.t0, sg.t1) >= tc - 0.01).map(() => s * off(l, q)))) + 0.7;
+    const dirOf = (sg) => { const s = Math.sign(sg.t1 - sg.t0); return sg.l.axis === 'x' ? new THREE.Vector3(0, 0, s) : new THREE.Vector3(s, 0, 0); };
+    // Dây Dupont không kéo thẳng tưng được: cả bó lượn nhẹ, cùng pha trong một kênh (không bắt chéo), về 0 ở chỗ rẽ và chỗ rời kênh
+    const sway = (sg, t) => { const cr = (sg.l.axis === 'x' ? Z : X).map((c) => Math.abs(t - c.c)); return SWAY * Math.min(1, Math.min(...cr) / 15, Math.abs(t - sg.t0) / 8, Math.abs(t - sg.t1) / 8) * Math.sin((t * 2 * Math.PI) / 110 + sg.l.c); };
+    const swayPts = (sg, o) => { // điểm mỗi 20 mm, cùng vị trí cho mọi dây trong kênh
+      const ts = []; for (let t = Math.ceil((Math.min(sg.t0, sg.t1) + 10) / 20) * 20; t < Math.max(sg.t0, sg.t1) - 10; t += 20) ts.push(t);
+      if (sg.t1 < sg.t0) ts.reverse(); return ts.map((t) => at(sg.l, t, o + sway(sg, t), yF));
+    };
+    const posts = new Map();
+    R.forEach((r, ri) => {
       const fl = [], s0 = r.segs[0], sN = r.segs[r.segs.length - 1];
       fl.push(at(s0.l, s0.t0, off(s0.l, r), yF));
-      for (let i = 1; i < r.segs.length; i++) { const a = r.segs[i - 1].l, b = r.segs[i].l, ax = a.axis === 'x' ? a : b, az = a.axis === 'x' ? b : a; fl.push(new THREE.Vector3(ax.c + off(ax, r), yF, az.c + off(az, r))); }
+      r.segs.forEach((sg, i) => {
+        fl.push(...swayPts(sg, off(sg.l, r)));
+        const nx = r.segs[i + 1]; if (!nx) return;
+        const ax = sg.l.axis === 'x' ? sg.l : nx.l, az = sg.l.axis === 'x' ? nx.l : sg.l, C = new THREE.Vector3(ax.c + off(ax, r), yF, az.c + off(az, r));
+        // Góc vuông: cọc cắm ở góc trong, ngoài cả hai bó; mọi dây rẽ cùng hướng vòng quanh cùng một cọc nên xếp lớp đồng tâm
+        const din = dirOf(sg), dout = dirOf(nx), ix = Math.sign(dout.x - din.x), iz = Math.sign(dout.z - din.z);
+        if (ix && iz) {
+          const P = new THREE.Vector3(ax.c + ix * (inner(ax, az.c, ix) + PEG_R + 0.3), H.y, az.c + iz * (inner(az, ax.c, iz) + PEG_R + 0.3)), d = C.clone().sub(P);
+          posts.set(ax.id + az.id + ix + iz, P); C.ri = Math.abs(d.dot(din)); C.ro = Math.abs(d.dot(dout));
+        }
+        fl.push(C);
+      });
       fl.push(at(sN.l, sN.t1, off(sN.l, r), yF));
       const up = (v, y) => new THREE.Vector3(v.x, y, v.z), f0 = fl[0], f1 = fl[fl.length - 1];
       const pts = [].concat(r.sa.entry ? [] : [r.sa.A, r.sa.B, up(f0, r.sa.B.y)], fl, r.sb.entry ? [] : [up(f1, r.sb.B.y), r.sb.B, r.sb.A]);
-      const c = roundPath(pts, 4), mesh = new THREE.Mesh(new THREE.TubeGeometry(c, Math.max(40, Math.round(c.getLength() / 3)), 0.7, 8), wm(r.color)); mesh.castShadow = true; g.add(mesh);
-      wireCurves[r.from + '>' + r.to] = c;
-      HR.runs.push({ from: r.from, to: r.to, color: r.color, len: Math.round(c.getLength()), via: [...new Set(r.segs.map((sg) => sg.l.name))], xz: pts.map((v) => [v.x, v.z]) });
+      const c = roundPath(pts, 4), len = c.getLength(), mesh = new THREE.Mesh(new THREE.TubeGeometry(c, Math.max(40, Math.round(len / 3)), 0.7, 8), wm(r.color)); mesh.castShadow = true; g.add(mesh);
+      wireCurves[r.from + '>' + r.to] = c; r.curve = c;
+      // Dupont chỉ có 20 cm: dài hơn thì cắm nối đực–cái rồi bọc keo nến; mối nối so le để bó không phình một chỗ. Lõi cáp cảm biến/bơm không cần.
+      const n = r.sa.entry || r.sb.entry ? 0 : Math.ceil((len + DUP.slack + 2 * DUP.end - DUP.joint) / (DUP.len - DUP.joint));
+      for (let k = 1; k < n; k++) {
+        const s = clamp((k * len) / n + ((ri % 3) - 1) * 22, 30, len - 30), u = s / len, p = c.getPointAt(u), tg = c.getTangentAt(u);
+        p.y += 0.6; housing(g, p.clone().addScaledVector(tg, -11), tg, 22, M.dupont);
+        const glue = new THREE.Mesh(new THREE.CapsuleGeometry(1.75, 10, 4, 10), M.hotGlue); glue.quaternion.setFromUnitVectors(UP, tg); glue.position.copy(p); g.add(glue);
+        HR.joints.push({ x: p.x, z: p.z });
+      }
+      HR.runs.push({ from: r.from, to: r.to, color: r.color, len: Math.round(len), pieces: n, via: [...new Set(r.segs.map((sg) => sg.l.name))], xz: c.getSpacedPoints(Math.max(20, Math.round(len / 4))).map((v) => [v.x, v.z]) });
+    });
+    // Cọc góc: que tre Ø4 cắt cao 12 mm, chấm keo nến dán xuống mặt đế. Bỏ cọc nếu có dây đi xuyên qua (dây rời kênh ngay góc; dây vòng quanh cọc luôn cách tâm ≥ 3 mm).
+    const blocked = (P) => R.some((r) => r.curve.getSpacedPoints(Math.round(r.curve.getLength() / 2)).some((v) => v.y < P.y + 12.7 && Math.hypot(v.x - P.x, v.z - P.z) < PEG_R + 0.4));
+    for (const P of posts.values()) {
+      if (blocked(P)) continue;
+      const peg = new THREE.Mesh(new THREE.CylinderGeometry(PEG_R, PEG_R, 12, 12), M.peg); peg.position.set(P.x, P.y + 6, P.z); peg.castShadow = true; g.add(peg);
+      const dab = new THREE.Mesh(new THREE.CylinderGeometry(PEG_R + 1.6, PEG_R + 2.2, 1.2, 14), M.hotGlue); dab.position.set(P.x, P.y + 0.6, P.z); g.add(dab);
+      HR.posts.push({ x: P.x, z: P.z });
     }
     // Dây rút dọc mỗi kênh, nơi có ≥ 2 dây đi qua (cách điểm rẽ ≥ 6 mm)
     for (const l of L) {
@@ -663,7 +724,7 @@
       const lo = Math.min(...us.map((u) => u.lo)), hi = Math.max(...us.map((u) => u.hi));
       for (let t = lo + TIE_STEP / 2; t < hi - 6; t += TIE_STEP) {
         const on = us.filter((u) => t > u.lo + 6 && t < u.hi - 6); if (on.length < 2) continue;
-        const os = on.map((u) => off(l, u.r)), o0 = Math.min(...os), o1 = Math.max(...os), span = o1 - o0 + 3, mid = at(l, t, (o0 + o1) / 2, yF);
+        const os = on.map((u) => off(l, u.r)), o0 = Math.min(...os), o1 = Math.max(...os), span = o1 - o0 + 3, mid = at(l, t, (o0 + o1) / 2 + sway({ l, t0: -1e9, t1: 1e9 }, t), yF);
         const tie = new THREE.Mesh(new THREE.BoxGeometry(l.axis === 'x' ? span : 2.2, 2.4, l.axis === 'x' ? 2.2 : span), M.white); tie.position.copy(mid); tie.castShadow = true; g.add(tie);
         const hd = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3), M.white); hd.position.copy(at(l, t, o1 + 3, yF + 0.6)); g.add(hd);
         HR.ties.push({ x: mid.x, z: mid.z, axis: l.axis, span, n: on.length });
@@ -681,8 +742,10 @@
     } };
     // Cáp ngoài: từ cảm biến/bơm tới điểm vào kênh (độ dài tính BOM), tách sợi tại đó
     wireCurves = {};
-    const hcC = tubeAlong(g, W.hc.pts, 1.3, M.wHc), pumpC = tubeAlong(g, W.pumpW.pts, 1.2, M.wPump);
-    ties(hcC, 1.3, 4); ties(tubeAlong(g, W.ws.pts, 1.1, M.wLeak), 1.1, 3); ties(pumpC, 1.2, 3);
+    const hcC = tubeAlong(g, W.hc.pts, 1.3, M.wHc), pumpC = tubeAlong(g, W.pumpW.pts, 1.2, M.wPump), flowC = tubeAlong(g, W.flow.pts, 1.1, M.wHc);
+    ties(hcC, 1.3, m.post ? 6 : 4); ties(tubeAlong(g, W.ws.pts, 1.1, M.wLeak), 1.1, 3); ties(pumpC, 1.2, 3); ties(flowC, 1.1, m.post ? 4 : 3);
+    // Dây rút giữ ống cấp vào trụ sau, mỗi ~80 mm dọc đoạn ống thẳng đứng (ngoài thân YF-S401)
+    if (m.post) { const F = m.flow, r = m.SPEC.tube.od / 2, ys = m.tubes.pump.pts.filter((q) => q[0] === F.x && q[2] === F.z).map((q) => q[1]); for (let y = Math.min(...ys) + 12; y < Math.max(...ys) - 10; y += 80) { if (y > F.y0 - 6 && y < F.y1 + 6) continue; const t = new THREE.Mesh(new THREE.TorusGeometry(r + 0.45, 0.55, 6, 18), M.white); t.rotation.x = Math.PI / 2; t.position.set(F.x, y, F.z); g.add(lod(t, 'fine')); } }
     const hcA = raw(first('hc'), [0, 1, 0]), wsA = raw(first('ws'), [1, 0, 0]);
     [['hc.VCC', 'red'], ['hc.TRIG', 'yellow'], ['hc.ECHO', 'green'], ['hc.GND', 'black']].forEach(([k, c]) => lead(g, P(k), hcA, c, true));
     [['ws.S', 'orange'], ['ws.VCC', 'red'], ['ws.GND', 'black']].forEach(([k, c]) => lead(g, P(k), wsA, c, true));
@@ -691,37 +754,44 @@
     lead(g, P('jack.+'), P('dom0.5V'), 'red', true); lead(g, P('jack.-'), P('dom0.GND'), 'black', true);
     lead(g, P('dom0.5V'), P('dom1.5V'), 'red', true); lead(g, P('dom0.GND'), P('dom1.GND'), 'black', true);
     lead(g, P('dom1.5V'), P('dom2.5V'), 'red', true); lead(g, P('dom1.GND'), P('dom2.GND'), 'black', true);
-    lead(g, P('ams.VOUT'), P('esp.VCC'), 'orange', true); lead(g, P('ams.VOUT'), P('esp.EN'), 'orange', true); lead(g, P('ams.GND'), P('esp.GND'), 'black', true);
-    lead(g, P('ams.VOUT'), P('lvl.LV'), 'orange', true); lead(g, P('ams.GND'), P('lvl.GND'), 'black', true);
-    const txC = lead(g, P('lvl.LV1'), P('esp.RX'), 'violet', true); lead(g, P('esp.TX'), P('lvl.LV2'), 'pink', true);
     // Dây đi kênh: nguồn trước, tín hiệu sau; đỏ/đen đi cặp
     const R = [
       [ent('hc'), P('dom2.5V'), 'red', 'Cáp HC-SR04 · VCC', 'Domino 2 · 5V'], [ent('hc'), P('dom2.GND'), 'black', 'Cáp HC-SR04 · GND', 'Domino 2 · GND'],
       [ent('hc'), P('mega.D9'), 'yellow', 'Cáp HC-SR04 · TRIG', 'Mega D9'], [ent('hc'), P('mega.D10'), 'green', 'Cáp HC-SR04 · ECHO', 'Mega D10'],
       [ent('ws'), P('dom2.GND'), 'black', 'Cáp Water Sensor · −', 'Domino 2 · GND'], [ent('ws'), P('mega.D7'), 'red', 'Cáp Water Sensor · +', 'Mega D7'], [ent('ws'), P('mega.A0'), 'orange', 'Cáp Water Sensor · S', 'Mega A0'],
+      [ent('flow'), P('dom2.5V'), 'red', 'Cáp YF-S401 · đỏ', 'Domino 2 · 5V'], [ent('flow'), P('dom2.GND'), 'black', 'Cáp YF-S401 · đen', 'Domino 2 · GND'], [ent('flow'), P('mega.D2'), 'yellow', 'Cáp YF-S401 · vàng', 'Mega D2'],
       [ent('pumpW'), P('relay.NO'), 'red', 'Dây bơm · +', 'Relay NO'], [ent('pumpW'), P('dom1.GND'), 'black', 'Dây bơm · −', 'Domino 1 · GND'],
       [P('dom0.5V'), P('mega.5V'), 'red', 'Domino 0 · 5V', 'Mega 5V'], [P('dom0.GND'), P('mega.GND'), 'black', 'Domino 0 · GND', 'Mega GND'],
       [P('dom1.5V'), P('relay.COM'), 'red', 'Domino 1 · 5V', 'Relay COM'], [P('dom1.5V'), P('relay.VCC'), 'red', 'Domino 1 · 5V', 'Relay DC+'], [P('dom1.GND'), P('relay.GND'), 'black', 'Domino 1 · GND', 'Relay DC−'],
       [P('dom1.5V'), P('buzz.VCC'), 'red', 'Domino 1 · 5V', 'Còi VCC'], [P('dom1.GND'), P('buzz.GND'), 'black', 'Domino 1 · GND', 'Còi GND'],
       [P('dom2.5V'), P('lcd.VCC'), 'red', 'Domino 2 · 5V', 'LCD VCC'], [P('dom2.GND'), P('lcd.GND'), 'black', 'Domino 2 · GND', 'LCD GND'],
-      [P('dom2.5V'), P('ams.VIN'), 'red', 'Domino 2 · 5V', 'AMS1117 VIN'], [P('dom2.GND'), P('ams.GND'), 'black', 'Domino 2 · GND', 'AMS1117 GND'], [P('dom2.5V'), P('lvl.HV'), 'red', 'Domino 2 · 5V', 'Chuyển mức HV'],
+      [P('dom2.5V'), P('node.VIN'), 'red', 'Domino 2 · 5V', 'NodeMCU VIN'], [P('dom2.GND'), P('node.GND'), 'black', 'Domino 2 · GND', 'NodeMCU GND'],
       [P('mega.D6'), P('relay.IN'), 'blue', 'Mega D6', 'Relay IN'], [P('mega.D8'), P('buzz.IO'), 'brown', 'Mega D8', 'Còi I/O'],
       [P('mega.D20'), P('lcd.SDA'), 'white', 'Mega D20 · SDA', 'LCD SDA'], [P('mega.D21'), P('lcd.SCL'), 'grey', 'Mega D21 · SCL', 'LCD SCL'],
-      [P('mega.D18'), P('lvl.HV1'), 'violet', 'Mega D18 · TX1', 'Chuyển mức HV1'], [P('lvl.HV2'), P('mega.D19'), 'pink', 'Chuyển mức HV2', 'Mega D19 · RX1'],
+      // TX1 → cầu chia 1 kΩ / 2 kΩ → RX NodeMCU (bản đơn giản: hàn trên dây, không có test board); TX NodeMCU nối thẳng RX1
+      ...(m.E.tb ? [[P('mega.D18'), P('div.IN'), 'violet', 'Mega D18 · TX1', 'Chia áp · 1 kΩ'], [P('div.OUT'), P('node.RX'), 'violet', 'Chia áp · nút 3,3 V', 'NodeMCU RX'], [P('div.GND'), P('dom2.GND'), 'black', 'Chia áp · 2 kΩ', 'Domino 2 · GND']]
+        : [[P('mega.D18'), P('node.RX'), 'violet', 'Mega D18 · TX1', 'NodeMCU RX (1 kΩ / 2 kΩ trên dây)']]),
+      [P('node.TX'), P('mega.D19'), 'pink', 'NodeMCU TX', 'Mega D19 · RX1'],
     ].map(([a, b, color, from, to]) => ({ a, b, color, from, to }));
     harness(g, R, m.E.harness, m.parts.megaBox ? { mega: m.SPEC.megaBox.h + 4 } : {});
     // Chiều chạy theo dòng quy ước: 5V → COM → NO → bơm → GND; tín hiệu từ chân phát tới chân nhận
     const C = wireCurves, sg = (c, r, rev) => ({ c, r, rev });
+    if (!m.E.tb) { // cầu chia áp hàn trên dây, gần chân RX: 1 kΩ nối tiếp + 2 kΩ xuống GND NodeMCU, bọc co nhiệt đen
+      const c = C['Mega D18 · TX1>NodeMCU RX (1 kΩ / 2 kΩ trên dây)'], u = Math.max(0.5, 1 - 70 / c.getLength()), at = c.getPointAt(u), tg = c.getTangentAt(u);
+      housing(g, at.clone().addScaledVector(tg, -14), tg, 28, M.black);
+      lead(g, raw([at.x, at.y, at.z], [0, -1, 0]), P('node.GND'), 'black', true);
+    }
     dyn.elec = {
       pumpIn: flowPath(g, 'dash', AMP, [sg(C['Domino 1 · 5V>Relay COM'], 0.7), sg(C['Dây bơm · +>Relay NO'], 0.7, true), sg(pumpC, 1.2, true)]),
       pumpOut: flowPath(g, 'dash', AMP, [sg(C['Dây bơm · −>Domino 1 · GND'], 0.7)]),
       d6: flowPath(g, 'dash', SIG, [sg(C['Mega D6>Relay IN'], 0.7)]),
       trig: flowPath(g, 'pulse', SIG, [sg(C['Cáp HC-SR04 · TRIG>Mega D9'], 0.7, true), sg(hcC, 1.3, true)]),
       echo: flowPath(g, 'pulse', SIG, [sg(hcC, 1.3), sg(C['Cáp HC-SR04 · ECHO>Mega D10'], 0.7)]),
-      tx: flowPath(g, 'pulse', SIG, [sg(C['Mega D18 · TX1>Chuyển mức HV1'], 0.7), sg(txC, 0.6)]),
+      tx: flowPath(g, 'pulse', SIG, m.E.tb ? [sg(C['Mega D18 · TX1>Chia áp · 1 kΩ'], 0.7), sg(C['Chia áp · nút 3,3 V>NodeMCU RX'], 0.7)] : [sg(C['Mega D18 · TX1>NodeMCU RX (1 kΩ / 2 kΩ trên dây)'], 0.7)]),
+      flow: flowPath(g, 'dash', SIG, [sg(flowC, 1.1), sg(C['Cáp YF-S401 · vàng>Mega D2'], 0.7)]), // xung lưu lượng: cảm biến → D2
     };
     // Khung bao các module (bản vẽ đi dây nhìn từ trên)
-    for (const id of ['megaBox', 'mega', 'espKit', 'relay', 'buzzer', 'power', 'lcd', 'lcdPanel', 'splash', 'ctrlBox']) if (parts[id]) { const b = new THREE.Box3().setFromObject(parts[id].g); if (!b.isEmpty()) HR.boxes[id] = [b.min.x, b.min.z, b.max.x, b.max.z]; }
+    for (const id of ['megaBox', 'mega', 'nodemcu', 'relay', 'buzzer', 'power', 'lcd', 'lcdPanel', 'splash', 'ctrlBox']) if (parts[id]) { const b = new THREE.Box3().setFromObject(parts[id].g); if (!b.isEmpty()) HR.boxes[id] = [b.min.x, b.min.z, b.max.x, b.max.z]; }
   }
 
   // Màn hình LCD 16×2: vẽ lên canvas → texture
@@ -806,7 +876,7 @@
     const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length();
     const d = Math.max(380, r * 2.4) * Math.max(1, 1.25 / camera.aspect), dir = V([0.42, 0.55, 1]).normalize(); // chéo 3/4 từ trước-phải, hơi cao, đủ xa để thấy bộ phận nằm ở đâu trên mô hình
     tweenTo(c.clone().add(dir.multiplyScalar(d)), c); tween.k = 1.5;
-    // Khung Cobalt quanh chỗ sẽ lắp: chỉ rõ vị trí cả với bộ phận trong suốt (bình, hộp nguồn) không phát sáng được
+    // Khung Cobalt quanh chỗ sẽ lắp: chỉ rõ vị trí cả với bộ phận trong suốt (bình, chai nguồn) không phát sáng được
     const frame = new THREE.Box3Helper(box.clone().expandByScalar(4), GLOW); frame.material.transparent = true; frame.material.depthTest = false; frame.renderOrder = 4; frame.userData.fx = true; rootG.add(frame);
     const clones = new Map(); glow = { meshes: [], mats: [], frame, t0: performance.now(), land: asm ? asm.travel * (1 + asm.gap * (ids.length - 1)) : 0 };
     ids.forEach((id) => parts[id].g.traverse((o) => {
@@ -979,7 +1049,7 @@
     const lv = Math.max(0.3, s.level);
     setH(dyn.tankWater, lv); dyn.tankWater.position.y = m.tank.yIn + lv / 2; dyn.menis.position.y = m.tank.yIn + lv - 0.3;
     const rv = Math.max(0.3, s.res);
-    setH(dyn.resWater, rv); dyn.resWater.position.y = 1.5 + rv / 2;
+    setH(dyn.resWater, rv); dyn.resWater.position.y = m.res.yIn + rv / 2;
     const tdep = s.tray * 1000 / k.trayArea;
     dyn.trayWater.visible = tdep > 0.02; setH(dyn.trayWater, Math.max(0.3, tdep)); dyn.trayWater.position.y = m.tray.y + m.T + Math.max(0.3, tdep) / 2;
     dyn.lowRing.position.y = m.tank.yIn + d.low / 100 * k.usableH;
@@ -997,20 +1067,21 @@
     }
     const top = m.tank.rim - 15, surf = m.tank.yIn + s.level;
     dyn.stream.visible = running && dyn.flows.pump.grp.visible;
-    if (dyn.stream.visible) { const hgt = Math.max(1, top - surf); setH(dyn.stream, hgt); dyn.stream.position.set(m.tank.x, surf + hgt / 2, m.tank.z + 18); }
+    if (dyn.stream.visible) { const hgt = Math.max(1, top - surf); setH(dyn.stream, hgt); dyn.stream.position.set(m.inlet.x, surf + hgt / 2, m.inlet.z); }
     const qn = clamp(s.q.pump / k.qMax, 0, 1);
     dyn.splash.forEach((r, i) => {
       r.visible = dyn.stream.visible; if (!r.visible) return;
       const u = still.matches ? 0.2 + i * 0.25 : (t * 1.4 + i / 3) % 1, sc = 2.5 + u * (8 + 10 * qn);
-      r.scale.set(sc, sc, 1); r.position.set(m.tank.x, surf + 0.5, m.tank.z + 18); r.material.opacity = 0.75 * (1 - u) * (1 - u);
+      r.scale.set(sc, sc, 1); r.position.set(m.inlet.x, surf + 0.5, m.inlet.z); r.material.opacity = 0.75 * (1 - u) * (1 - u);
     });
     if (look === 'real' && M.water.normalMap) { const a = 0.18 + 0.55 * qn; M.water.normalScale.set(a, a); } // mặt nước gợn mạnh hơn khi bơm đổ vào
-    // Dòng điện bơm + lệnh D6 khi relay đóng; xung TRIG/ECHO mỗi chu kỳ đo (mất ECHO thì chỉ còn TRIG); khung UART gửi ESP-01
+    // Dòng điện bơm + lệnh D6 khi relay đóng; xung TRIG/ECHO mỗi chu kỳ đo (mất ECHO thì chỉ còn TRIG); khung UART gửi NodeMCU; xung YF-S401 về D2
     const E = dyn.elec, live = flowOn && !s.faults.power, dts = Math.min(dtReal, 0.1);
     if (E) {
       const run = live && d.pump;
       const sp = still.matches ? 0 : 1;
       flowDash(E.pumpIn, run, dts, 70 * sp); flowDash(E.pumpOut, run, dts, 70 * sp); flowDash(E.d6, run, dts, 40 * sp);
+      flowDash(E.flow, live && s.q.pump > Sim.FLOW_MIN, dts, (20 + 40 * s.q.pump) * sp); // xung YF-S401 nhanh dần theo lưu lượng
       const meas = live && d.booting <= 0, echo = s.faults.sensor !== 'timeout', u = (t * 1.25) % 1, v = (t * 0.6) % 1;
       if (still.matches) { flowPulse(E.trig, meas ? 0.5 : null); flowPulse(E.echo, meas && echo ? 0.5 : null); flowPulse(E.tx, meas ? 0.5 : null); } else {
         flowPulse(E.trig, meas && u < 0.5 ? u / 0.5 : null);

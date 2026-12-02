@@ -72,7 +72,7 @@
     return sel;
   }
 
-  let params = Design.sanitize(store.get('params', Design.defaults()));
+  let params = Design.sanitize(store.get('params2', Design.defaults()));
   let variant = store.get('variant', 'detailed') === 'simple' ? 'simple' : 'detailed';
   let model = Design.compute(params, variant);
   const sim = Sim.create(model);
@@ -153,7 +153,7 @@
   const AI = (file) => ({ src: 'assets/ref/ai/' + file, kind: 'ai', credit: 'Ảnh minh họa AI' });
   const REF = { // ảnh ngoài đời theo bộ phận: ảnh thật nếu có giấy phép mở, không thì ảnh AI (gắn nhãn)
     mega: C('mega.jpg', 'Dsimic', 'CC BY-SA 4.0'), hcsr04: C('hcsr04.jpg', 'Suyash.dwivedi', 'CC BY-SA 4.0'), relay: C('relay.jpg', 'Suyash.dwivedi', 'CC BY-SA 4.0'),
-    espKit: AI('esp01.jpg'), lcd: C('lcd.jpg', 'Retired electrician', 'CC0'),
+    lcd: C('lcd.jpg', 'Retired electrician', 'CC0'),
     ws: AI('water-sensor.jpg'), pump: AI('pump.jpg'), buzzer: AI('buzzer.jpg'),
     tank: AI('jar-water.jpg'), tubePump: AI('tubes-wires.jpg'), tubeDrain: AI('tubes-wires.jpg'), tubeOverflow: AI('tubes-wires.jpg'), wires: AI('tubes-wires.jpg'),
   };
@@ -175,7 +175,7 @@
     pressOnly('#lookSeg', $(`#lookSeg [data-look="${l}"]`)); $('#app').dataset.look = l;
     if (l === 'cad' || l === 'real') store.set('look', l); // mở lại app vẫn giữ kiểu xem 3D / Thực tế đã chọn
     $('#schem').hidden = l !== 'schem';
-    if (l === 'schem') $('#schem').innerHTML = `<figure><figcaption>Sơ đồ đấu nối thực tế <small>+5V, +3V3, GND cùng tên = cùng nút</small></figcaption>${Drawings.wiring()}</figure>`;
+    if (l === 'schem') $('#schem').innerHTML = `<figure><figcaption>Sơ đồ đấu nối thực tế <small>+5V, GND cùng tên = cùng nút</small></figcaption>${Drawings.wiring()}</figure>`;
     if (l === 'schem' && $('#tMeasure').getAttribute('aria-pressed') === 'true') $('#tMeasure').click();
     Scene3D.setLook(l === 'real' || l === 'compare' ? 'real' : 'cad');
     $('#cmpPane').hidden = l !== 'compare'; if (l === 'compare') renderCompare();
@@ -293,7 +293,7 @@
       $('#truth').innerHTML = [
         ['Mực nước thật', `${nf(sim.level, 1)} mm`], ['Mega đo (lọc)', d.levelMm == null ? '—' : `${nf(d.levelMm, 1)} mm`], ['Sai số', err == null ? '—' : `${err >= 0 ? '+' : ''}${nf(err, 1)} mm`],
         ['hr'], ['HC-SR04 thô', d.raw == null ? 'không có ECHO' : `${nf(d.raw, 1)} mm`], ['Thời gian echo', `${nf(d.echoUs)} µs`],
-        ['hr'], ['Hộp nguồn', `${nf(sim.res, 0)} mm · ${nf(sim.res * k.resArea / 1e6, 2)} L`], ['Nước trong khay', `${nf(sim.tray, 1)} mL`],
+        ['hr'], ['Chai nguồn', `${nf(sim.res, 0)} mm · ${nf(sim.res * k.resArea / 1e6, 2)} L`], ['Nước trong khay', `${nf(sim.tray, 1)} mL`],
         ['Bơm / xả / tràn <small>L/phút</small>', `${nf(sim.q.pump, 2)} / ${nf(sim.q.drain, 2)} / ${nf(sim.q.overflow, 2)}`],
       ].map((r) => (r[0] === 'hr' ? '<div class="hr"></div>' : `<dt>${r[0]}</dt><dd>${r[1]}</dd>`)).join('');
       const fw = $('#fwState');
@@ -312,7 +312,8 @@
         ['Relay · D6', pw && d.pump ? 'Đóng' : 'Mở', pw && d.pump ? 'on' : '', `${d.relayCycles} lần đóng`],
         ['Còi · D8', bz === 'alarm' ? 'Báo động' : bz === 'chirp' ? 'Kêu 10 s/lần' : 'Im', bz === 'alarm' ? 'bad' : bz === 'chirp' ? 'warn' : '', ''],
         ['Water Sensor · A0', pw ? String(d.wsAdc) : '—', d.wsAdc > Sim.WS_WET ? 'bad' : '', `ướt > ${Sim.WS_WET}`],
-        ['ESP-01', !pw ? 'Mất điện' : sim.faults.wifi ? 'Mất Wi-Fi' : 'Kết nối', !pw || sim.faults.wifi ? 'warn' : 'on', ''],
+        ['YF-S401 · D2', pw && d.booting <= 0 ? `${nf(d.flow, 2)} L/ph` : '—', pw && d.pump && d.flow < Sim.FLOW_MIN ? 'bad' : pw && d.flow > Sim.FLOW_MIN ? 'on' : '', `${nf(d.flow * k.flowK)} xung/s`],
+        ['NodeMCU', !pw ? 'Mất điện' : sim.faults.wifi ? 'Mất Wi-Fi' : 'Kết nối', !pw || sim.faults.wifi ? 'warn' : 'on', ''],
       ].map(([k, v, c, sub]) => `<div><span>${k}</span><b class="${c}">${esc(v)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`).join('');
       // Vòng điều khiển: cảm biến → quyết định → chấp hành → kết quả; ô nào đang dẫn thì sáng, ô gây khóa thì đỏ
       const q = sim.q.pump, on = pw && d.booting <= 0, lk = d.lock && d.lock.code;
@@ -320,7 +321,7 @@
         ['HC-SR04', on && d.filt != null ? [nf(d.filt), 'mm'] : '—', lk === 'SENSOR' ? 'bad' : on && d.filt != null ? 'on' : '', 'Khoảng cách mặt cảm biến → mặt nước, sau lọc trung vị 5 mẫu'],
         ['Mega', on && d.pct != null ? [nf(d.pct), '%'] : '—', lk ? 'bad' : on ? 'on' : '', d.mode === 'auto' ? `Tự động: bật ≤ ${d.low} %, tắt ≥ ${d.high} %` : `Thủ công: theo lệnh app, chặn ở ${Sim.HARD_MAX} %`],
         ['Relay D6', on ? (d.pump ? 'Đóng' : 'Mở') : '—', on && d.pump ? 'on' : '', 'D6 mức cao → cuộn relay hút → tiếp điểm NO nối 5 V vào bơm'],
-        ['Bơm', !on || !d.pump ? (on ? 'Dừng' : '—') : q > 0.01 || sim.t - d.pumpOnAt < 1 ? [nf(q, 2), 'L/ph'] : 'Khô', on && d.pump ? (q > 0.01 || sim.t - d.pumpOnAt < 1 ? 'on' : 'warn') : '', 'Lưu lượng thật (lít/phút), giảm khi cột áp cao; "Khô" = relay đóng mà hộp nguồn hết nước'],
+        ['Bơm', !on || !d.pump ? (on ? 'Dừng' : '—') : q > 0.01 || sim.t - d.pumpOnAt < 1 ? [nf(q, 2), 'L/ph'] : 'Khô', on && d.pump ? (q > 0.01 || sim.t - d.pumpOnAt < 1 ? 'on' : 'warn') : '', 'Lưu lượng thật (lít/phút), giảm khi cột áp cao; "Khô" = relay đóng mà chai nguồn hết nước. YF-S401 đo lại số này cho Mega'],
       ].map(([k, v, c, t]) => `<li class="${c}" data-tip="${esc(t)}" tabindex="0"><span>${k}</span><b>${Array.isArray(v) ? `${esc(v[0])}<small>${v[1]}</small>` : esc(v)}</b></li>`).join('');
       const lp = $('#loop'); if (lp.dataset.h !== loopHtml) { lp.innerHTML = loopHtml; lp.dataset.h = loopHtml; }
       const logHtml = sim.events.filter((e) => e.src === 'lab').slice(-12).reverse().map((e) => `<li><span>${Sim.fmtClock(e.t)}</span><span>${esc(e.msg)}</span></li>`).join('') || '<li class="empty">Chưa có thao tác.</li>';
@@ -359,17 +360,17 @@
       help: () => { sim.lab.fault('leak', false); sim.lab.dryTray(); sim.lab.reset(); },
       live: (d) => (d.lock ? `Đang khóa: ${d.lock.msg}` : sim.tray >= 0.05 ? `Khay còn ${nf(sim.tray, 1)} mL nước` : 'Không còn khóa an toàn.') },
     { mode: 'lab', view: 'iso', ctx: true, phone: true, target: '#fWifi', title: 'App điện thoại khi mất Wi-Fi',
-      text: 'ESP-01 nhận số đo từ Mega qua UART rồi gửi lên app. Mất Wi-Fi thì app chỉ còn dữ liệu cũ, còn Mega vẫn tự điều khiển bơm tại chỗ.',
+      text: 'NodeMCU nhận số đo từ Mega qua UART rồi gửi lên app. Mất Wi-Fi thì app chỉ còn dữ liệu cũ, còn Mega vẫn tự điều khiển bơm tại chỗ.',
       task: 'Bật "Mất Wi-Fi" và xem điện thoại báo mất kết nối.', done: () => sim.faults.wifi, help: () => sim.lab.fault('wifi', true),
       live: () => (sim.connected() ? 'App: trực tuyến' : `App: mất kết nối, dữ liệu cuối lúc ${snap ? Sim.fmtClock(snap.t) : '—'}`) },
   ];
   // ================= Tình huống trình bày =================
-  // Mỗi tình huống dựng lại mô phỏng từ đầu (sự cố tắt, Mega vừa khởi động, mực nước/van/hộp nguồn đặt sẵn), rồi gây sự cố đúng thời điểm (at: giây mô phỏng).
+  // Mỗi tình huống dựng lại mô phỏng từ đầu (sự cố tắt, Mega vừa khởi động, mực nước/van/chai nguồn đặt sẵn), rồi gây sự cố đúng thời điểm (at: giây mô phỏng).
   // Dùng chung thẻ hướng dẫn với Học nhanh: lời giải thích, kết quả mong đợi (✓ khi xảy ra thật), số đo trực tiếp.
   function freshRun(o) {
     ['leak', 'wifi', 'power', 'weak'].forEach((k) => sim.lab.fault(k, false)); sim.lab.fault('sensor', 'ok');
     sim.lab.reset(); sim.dev.booting = 0; sim.dev.pumpOffAt = -1e9; // Mega sẵn sàng ngay, relay không phải chờ nghỉ
-    sim.tray = 0; sim.level = o.level / 100 * sim.k.usableH; sim.res = o.res != null ? o.res : Math.min(sim.k.resH - 25, 85);
+    sim.tray = 0; sim.level = o.level / 100 * sim.k.usableH; if (o.res != null) sim.res = o.res; else sim.fillRes(); // tổng nước đúng hướng dẫn châm
     sim.added = 0; sim.base = sim.totalL(); sim.history.length = 0; setValve(o.valve || 0);
     if (o.manual) { sim.cmd('mode', 'manual'); sim.cmd('pump', true); }
   }
@@ -392,11 +393,11 @@
       text: 'Sau 3 giây, dây ECHO bị đứt: xung TRIG vẫn phát nhưng không có tiếng vọng quay về. Sau 5 lần đo hỏng liên tiếp (khoảng 1 giây), firmware khóa bơm.',
       task: 'Kết quả mong đợi: khóa "Cảm biến HC-SR04 lỗi".', done: lockIs('SENSOR'),
       live: (d) => `Tiếng vọng ${d.echoUs ? nf(d.echoUs) + ' µs' : 'không có'} · ${lockTxt(d)}` },
-    { title: 'Hộp nguồn cạn: chạy khô', sub: 'Bơm chạy mà mức không tăng → khóa', mode: 'lab', view: 'pump', ctx: true, speed: 5,
+    { title: 'Chai nguồn cạn: chạy khô', sub: 'Relay đóng mà YF-S401 không có xung → khóa', mode: 'lab', view: 'pump', ctx: true, speed: 1,
       setup: () => freshRun({ level: 26, res: 8 }),
-      text: 'Hộp nguồn gần cạn. Mức nước dưới ngưỡng nên Mega bật bơm, nhưng bơm không hút được nước: sau 20 giây mức không tăng, firmware khóa để bơm khỏi cháy.',
+      text: 'Chai nguồn gần cạn. Mức nước dưới ngưỡng nên Mega bật bơm, nhưng bơm không hút được nước: cảm biến lưu lượng YF-S401 không phát xung, sau 3 giây firmware khóa để bơm khỏi cháy (không phải chờ 20 giây xem mực nước).',
       task: 'Kết quả mong đợi: khóa "Bơm chạy nhưng mực nước không tăng".', done: lockIs('DRY'),
-      live: (d) => `Bơm ${nf(sim.q.pump, 2)} L/phút · mức ${nf(d.pct)} % · ${lockTxt(d)}` },
+      live: (d) => `YF-S401 ${nf(d.flow, 2)} L/phút · mức ${nf(d.pct)} % · ${lockTxt(d)}` },
     { title: 'Bơm yếu / tắc ống: quá giờ', sub: 'Chạy quá thời gian cho phép → khóa', mode: 'lab', view: 'pump', ctx: true, target: '#fWeak', speed: 20,
       setup: () => { freshRun({ level: 20 }); sim.lab.fault('weak', true); },
       text: () => `Ống tắc một phần, bơm chỉ còn 30 % lưu lượng. Mức vẫn tăng chậm nên không phải chạy khô, nhưng chạy liên tục quá ${sim.k.maxRun} s thì firmware khóa.`,
@@ -723,8 +724,8 @@
   // ================= Hồ sơ chế tạo =================
   function renderParams() {
     // Nhóm theo vật thể; nhãn ngắn, nhãn đầy đủ + gợi ý + giới hạn nằm trong tooltip
-    const SHORT = { tankD: 'Ø trong', tankH: 'Cao trong', tankWall: 'Thành', resL: 'Dài', resW: 'Rộng', resH: 'Cao', platformH: 'Bục đỡ', sheetT: 'Formex' };
-    const GROUPS = [['Bình chứa', /^tank/], ['Hộp nguồn', /^res/], ['Kết cấu', /^(platformH|sheetT)$/]];
+    const SHORT = { tankD: 'Ø trong', tankH: 'Cao sau cắt', tankWall: 'Thành', resD: 'Ø trong', resH: 'Cao sau cắt', platformH: 'Bục đỡ', sheetT: 'Formex' };
+    const GROUPS = [['Bình chứa (chai 1,5 L)', /^tank/], ['Bình nguồn (chai 1,5 L)', /^res/], ['Kết cấu', /^(platformH|sheetT)$/]];
     const field = (d) => `<div class="param"${d.only && d.only !== variant ? ' hidden' : ''}>
       <label for="pm-${d.key}" data-tip="${esc(d.label)}: ${esc(d.hint)}${d.min != null ? ` · ${d.min}–${d.max} mm` : ''}">${esc(SHORT[d.key] || d.label)}</label>
       <div class="in">${d.options ? `<select id="pm-${d.key}" data-k="${d.key}">${d.options.map((o) => `<option ${o === params[d.key] ? 'selected' : ''}>${o}</option>`).join('')}</select>`
@@ -741,10 +742,10 @@
     const next = {};
     $$('#paramForm [data-k]').forEach((el) => { next[el.dataset.k] = +el.value; });
     params = Design.sanitize(next);
-    store.set('params', params);
+    store.set('params2', params);
     rebuild();
   }
-  $('#resetParams').addEventListener('click', () => { params = Design.defaults(); store.set('params', params); renderParams(); rebuild(); });
+  $('#resetParams').addEventListener('click', () => { params = Design.defaults(); store.set('params2', params); renderParams(); rebuild(); });
   function rebuild() {
     if (storyOn) storyEnd(false);
     model = Design.compute(params, variant);
@@ -764,7 +765,7 @@
   // Đi dây gọn: bản vẽ nhìn từ trên + bảng cắt dây, lấy từ bó dây đã dựng trong 3D (Scene3D.harness)
   const WIRE_VN = { red: 'Đỏ', black: 'Đen', yellow: 'Vàng', green: 'Xanh lá', orange: 'Cam', blue: 'Xanh dương', brown: 'Nâu', white: 'Trắng', grey: 'Xám', violet: 'Tím', pink: 'Hồng' };
   const WIRE_HEX = { red: '#d11a1a', black: '#202020', yellow: '#e0b800', green: '#15a043', orange: '#f07000', blue: '#1f5fd6', brown: '#7a4a1e', white: '#c9c9c4', grey: '#8a8f96', violet: '#a17ad8', pink: '#e86aa6' };
-  const BOX_VN = { megaBox: 'Hộp Mega', mega: 'Mega', espKit: 'Test board', relay: 'Relay', buzzer: 'Còi', power: 'Jack + domino', lcd: 'LCD', lcdPanel: '', splash: 'Vách chắn', ctrlBox: '' };
+  const BOX_VN = { megaBox: 'Hộp Mega', mega: 'Mega', nodemcu: 'NodeMCU + chia áp', relay: 'Relay', buzzer: 'Còi', power: 'Jack + domino', lcd: 'LCD', lcdPanel: '', splash: 'Vách chắn', ctrlBox: '' };
   function harnessDoc(m) {
     const H = Scene3D.harness(); if (!H.runs.length) return '';
     const B = Object.values(H.boxes), xs = B.flatMap((b) => [b[0], b[2]]).concat(H.lines.filter((l) => l.axis === 'x').map((l) => l.c)), zs = B.flatMap((b) => [b[1], b[3]]).concat(H.lines.filter((l) => l.axis === 'z').map((l) => l.c));
@@ -772,24 +773,28 @@
     const boxes = Object.entries(H.boxes).filter(([id]) => id !== 'ctrlBox' && id !== 'mega').map(([id, b]) => `<rect x="${f(b[0])}" y="${f(b[1])}" width="${f(b[2] - b[0])}" height="${f(b[3] - b[1])}" rx="1.5" fill="#f3f5f8" stroke="#9aa3ad" stroke-width=".5"/>${BOX_VN[id] ? `<text x="${f((b[0] + b[2]) / 2)}" y="${f((b[1] + b[3]) / 2 + 2)}" font-size="5.5" text-anchor="middle" fill="#5b6472">${BOX_VN[id]}</text>` : ''}`).join('');
     const runs = H.runs.map((r) => `<polyline points="${r.xz.map((p) => f(p[0]) + ',' + f(p[1])).join(' ')}" fill="none" stroke="${WIRE_HEX[r.color]}" stroke-width="1.2" stroke-linejoin="round"/>`).join('');
     const ties = H.ties.map((t) => (t.axis === 'x' ? `<rect x="${f(t.x - t.span / 2)}" y="${f(t.z - 1.2)}" width="${f(t.span)}" height="2.4"` : `<rect x="${f(t.x - 1.2)}" y="${f(t.z - t.span / 2)}" width="2.4" height="${f(t.span)}"`) + ' fill="#fff" stroke="#333" stroke-width=".4"/>').join('');
-    const svg = `<svg viewBox="${f(x0)} ${f(z0)} ${f(x1 - x0)} ${f(z1 - z0)}" role="img" aria-label="Bản vẽ đi dây nhìn từ trên" style="display:block;width:100%;max-height:460px">${boxes}${runs}${ties}</svg>`;
+    const posts = H.posts.map((p) => `<circle cx="${f(p.x)}" cy="${f(p.z)}" r="2" fill="#cfa96b" stroke="#6b5430" stroke-width=".4"/>`).join('');
+    const joints = H.joints.map((p) => `<circle cx="${f(p.x)}" cy="${f(p.z)}" r="1.6" fill="#111" stroke="#fff" stroke-width=".4"/>`).join('');
+    const svg = `<svg viewBox="${f(x0)} ${f(z0)} ${f(x1 - x0)} ${f(z1 - z0)}" role="img" aria-label="Bản vẽ đi dây nhìn từ trên" style="display:block;width:100%;max-height:460px">${boxes}${runs}${ties}${posts}${joints}</svg>`;
     // Vị trí kẻ tim kênh: đo từ mép trái và mép sau của đế (bản chi tiết) hoặc của lòng hộp (bản đơn giản)
     const ref = m.base ? { x: m.base.x0, z: -m.base.W / 2, what: 'đế' } : { x: m.ctl.x - m.ctl.W / 2 + m.ctl.wall, z: m.ctl.z - m.ctl.L / 2 + m.ctl.wall, what: 'lòng hộp' };
     const chan = H.lines.map((l) => `<tr><td>${esc(l.name)}</td><td class="num">${Math.round(l.axis === 'x' ? l.c - ref.x : l.c - ref.z)} mm</td><td>${l.axis === 'x' ? 'từ mép trái' : 'từ mép sau'} ${ref.what}</td></tr>`).join('');
-    const dup = (r) => { if (/^Cáp|^Dây bơm/.test(r.from)) return 'lõi cáp'; const c = [100, 200, 300].find((v) => v >= r.len + 20); return c ? c / 10 + ' cm' : 'nối dài'; }; // cỡ Dupont bán sẵn, chừa 20 mm
+    const dup = (r) => (!r.pieces ? 'lõi cáp' : r.pieces === 1 ? '1 sợi 20 cm' : `<b>${r.pieces} sợi nối</b>`);
     const rows = H.runs.map((r, i) => `<tr><td class="num">${i + 1}</td><td><i class="sw" style="background:${WIRE_HEX[r.color]}"></i>${WIRE_VN[r.color]}</td><td>${esc(r.from)}</td><td><b>${esc(r.to)}</b></td><td>${r.via.map(esc).join(' → ')}</td><td class="num">${r.len} mm</td><td>${dup(r)}</td></tr>`).join('');
-    const nTie = H.ties.length;
+    const nTie = H.ties.length, nDup = H.runs.reduce((s, r) => s + r.pieces, 0);
     return `<h3>Đi dây gọn theo kênh</h3>
       <p class="muted">Dây nằm sát mặt ${m.base ? 'đế' : 'đáy hộp'}, chạy vuông góc trong ${H.lines.length} kênh giữa các module, xếp song song thành bó và buộc dây rút — như mô hình 3D. Mọi độ dài dưới đây đo trên chính các dây trong 3D.</p>
       <ol>
         <li>Gắn hết module trước. Kẻ tim các kênh bằng bút chì theo bảng vị trí bên dưới.</li>
         <li>Đi dây nguồn đỏ/đen trước, tín hiệu sau. Đỏ và đen của cùng tải luôn đi cặp sát nhau.</li>
-        <li>Mỗi dây rời kênh ngay cạnh module rồi lên thẳng chân cắm. Bẻ góc vuông bo tròn (quấn quanh thân bút bi), không gập gãy, không vắt chéo qua mặt module.</li>
+        <li>Dây Dupont chỉ dài 20 cm. Dây nào ghi "sợi nối": cắm đầu đực sợi này vào đầu cái sợi kia, bọc keo nến (hoặc ống co nhiệt) quanh mối nối. Các mối nối so le nhau, không dồn một chỗ. Bó dây kênh cần ${nDup} sợi 20 cm, chưa tính dây ngắn tại chỗ.</li>
+        <li>Tại ${H.posts.length} chỗ rẽ, dán một cọc (que tre Ø4 cắt cao 12 mm, chấm keo nến) ở góc trong, rồi vòng dây quanh cọc để có góc vuông bo tròn, không gập gãy. Dây rẽ cùng hướng vòng chung một cọc, dây trong sát cọc.</li>
+        <li>Dây không cần kéo căng: để chùng nhẹ, nằm sát mặt đế giữa hai dây rút là được. Mỗi dây rời kênh ngay cạnh module rồi lên thẳng chân cắm, không vắt chéo qua mặt module.</li>
         <li>Trong một kênh, xếp dây đúng thứ tự trên bản vẽ, không bắt chéo nhau. Dây dư gấp chữ Z dưới dây rút, không cuộn tròn.</li>
         <li>Buộc ${nTie} dây rút trong kênh (mỗi ~40 mm, siết vừa tay, cắt đuôi sát khóa). Cáp cảm biến và dây bơm: dây rút vào ${m.base ? 'vách chắn' : 'thành hộp'} mỗi 80–100 mm, tách sợi tại điểm vào kênh, dán nhãn hai đầu.</li>
         <li>Đầu dây ở Mega chừa vòng dư ~30 mm để còn mở ${m.parts.megaBox ? 'nắp hộp mica' : 'nắp hộp'}. Đo thông mạch từng dây bằng đồng hồ trước khi siết dây rút cuối và trước khi cấp điện.</li>
       </ol>
-      <figure><figcaption>Bản vẽ đi dây nhìn từ trên <small>phía trước ở dưới · ô trắng = dây rút</small></figcaption>${svg}</figure>
+      <figure><figcaption>Bản vẽ đi dây nhìn từ trên <small>phía trước ở dưới · ô trắng = dây rút · chấm vàng = cọc góc · chấm đen = mối nối</small></figcaption>${svg}</figure>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Kênh</th><th class="num">Tim kênh</th><th>Đo</th></tr></thead><tbody>${chan}</tbody></table></div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="num">#</th><th>Màu</th><th>Từ</th><th>Tới</th><th>Đi qua</th><th class="num">Dài</th><th>Dây Dupont</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
@@ -828,11 +833,11 @@
         <figure class="fig-wide"><figcaption>Hình chiếu đứng — bố trí tổng thể <small>cao độ tính từ ${onBase}</small></figcaption>${Drawings.front(m)}</figure>
         <figure class="fig-wide"><figcaption>Hình chiếu bằng — vị trí linh kiện <small>phía trước ở dưới</small></figcaption>${Drawings.top(m)}</figure>
         <figure><figcaption>Bình chứa: ${m.has.overflow ? 'lỗ khoan, ' : ''}vùng mù, ngưỡng <small>ngưỡng lấy từ điện thoại</small></figcaption>${Drawings.tank(m, th)}</figure>
-        <figure><figcaption>${m.variant === 'simple' ? 'Thanh mica M1 + cữ M2' : 'Tấm đỡ D1 + cữ D2'} <small>nhìn từ trên</small></figcaption>${Drawings.bridge(m)}</figure>
+        <figure><figcaption>${m.variant === 'simple' ? 'Thanh mica M1 + cữ M2' : 'Thanh ngang D1 trên trụ sau D2'} <small>nhìn từ trên</small></figcaption>${Drawings.bridge(m)}</figure>
       </div>`;
 
     // Cắt
-    const tubeName = { pump: 'Ống cấp (bơm → bình)', drain: 'Ống xả (bình → van → hộp)', overflow: 'Ống tràn' };
+    const tubeName = { pump: 'Ống cấp (bơm → YF-S401 → bình), 2 đoạn', drain: 'Ống xả (bình → van → chai nguồn)', overflow: 'Ống tràn' };
     $('#d-cut').innerHTML = `<header class="sec-h"><h2>Cắt &amp; gia công</h2><div class="sec-meta">Formex ${m.T} mm · tấm 600×400 · mạch dao 3 mm</div></header>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mã</th><th>Chi tiết</th><th class="num">Kích thước (mm)</th><th class="num">SL</th><th>Lỗ</th><th>Ghi chú</th></tr></thead><tbody>
       ${m.pieces.concat(m.micaPieces).map((pc) => `<tr><td><b>${pc.code}</b></td><td>${esc(pc.name)}</td><td class="num">${pc.w} × ${pc.h} × ${pc.code.startsWith('M') ? 3 : m.T}</td><td class="num">${pc.qty}</td>
@@ -843,7 +848,7 @@
       ${m.boxMods.map((b) => `<tr><td><b>${b.code}</b></td><td>${esc(b.where)}</td><td>${esc(b.what)}</td><td>${esc(b.how)}</td></tr>`).join('')}</tbody></table></div>
       <h3>Ống, dây cần cắt</h3>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Đoạn</th><th class="num">Tuyến trên mô hình</th><th class="num">Cắt (dư)</th></tr></thead><tbody>
-        ${Object.keys(m.tubes).map((k) => `<tr><td>${tubeName[k]}</td><td class="num">${m.tubes[k].len} mm</td><td class="num">${Math.round(m.tubes[k].len * 1.1 + 50)} mm</td></tr>`).join('')}
+        ${Object.keys(m.tubes).map((k) => `<tr><td>${tubeName[k]}</td><td class="num">${m.tubes[k].len} mm</td><td class="num">${Math.round(m.tubes[k].len * 1.1 + 50 * m.tubes[k].cuts)} mm</td></tr>`).join('')}
         ${Object.values(m.wires).map((w) => `<tr><td>${esc(w.name)}</td><td class="num">${w.len + w.coreLen} mm</td><td class="num">${Math.ceil((w.len + w.coreLen + 100) / 100) * 100} mm</td></tr>`).join('')}
       </tbody></table></div>
       <div class="figs">${Drawings.sheets(m).map((s) => `<figure><figcaption>${esc(s.title)}</figcaption>${s.svg}</figure>`).join('')}</div>`;
@@ -855,16 +860,17 @@
       <h3>Đấu nối thực tế</h3>
       <div class="req"><b>Bắt buộc</b><ol>
         <li>Adapter 5 V–3 A: đủ dòng đỉnh khi bơm khởi động.</li>
-        <li>ESP-01 lấy 3,3 V từ AMS1117 riêng, không từ chân 3V3 của Mega (~50 mA).</li>
-        <li>TX Mega (5 V) qua module chuyển mức trước khi vào RX ESP-01.</li>
+        <li>NodeMCU cấp 5 V vào chân VIN (ổn áp 3,3 V trên board), không cấp 5 V vào chân 3V.</li>
+        <li>TX1 Mega (5 V) qua cầu chia 1 kΩ / 2 kΩ (3,33 V) trước khi vào RX NodeMCU; rút dây RX khi nạp code qua Micro USB.</li>
+        <li>Dây xung YF-S401 vào D2 (chân ngắt ngoài); mũi tên trên thân cảm biến theo chiều nước chảy.</li>
       </ol></div>
-      <figure><figcaption>Sơ đồ đấu nối <small${tip('Cùng nhãn = cùng một nút điện, nối chung qua domino / thanh nguồn test board.')}>+5V, +3V3, GND cùng tên = cùng nút</small></figcaption>${Drawings.wiring()}</figure>
+      <figure><figcaption>Sơ đồ đấu nối <small${tip('Cùng nhãn = cùng một nút điện, nối chung qua domino / thanh nguồn test board.')}>+5V, GND cùng tên = cùng nút</small></figcaption>${Drawings.wiring()}</figure>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Từ</th><th>Tới</th><th>Màu gợi ý</th><th>Ghi chú</th></tr></thead><tbody>
       ${m.pins.map((r) => `<tr><td>${esc(r.from)}</td><td><b>${esc(r.to)}</b></td><td>${esc(r.color)}</td><td>${esc(r.note)}</td></tr>`).join('')}</tbody></table></div>
       ${harnessDoc(m)}
       <h3>Ngân sách dòng điện</h3>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tải</th><th>Nguồn</th><th class="num">Điển hình</th><th class="num">Đỉnh</th></tr></thead><tbody>
-      ${m.power.map((x) => `<tr><td>${esc(x.name)}</td><td${x.rail === '5V' ? '' : tip(`AMS1117 chịu ~1 A, tỏa ≈ ${nf(1.7 * x.typ, 2)} W: không cần tản nhiệt.`)}>${x.rail === '5V' ? '5 V' : '3,3 V ← AMS1117'}</td><td class="num">${nf(x.typ * 1000)} mA</td><td class="num">${nf(x.peak * 1000)} mA</td></tr>`).join('')}</tbody>
+      ${m.power.map((x) => `<tr><td>${esc(x.name)}</td><td>5 V</td><td class="num">${nf(x.typ * 1000)} mA</td><td class="num">${nf(x.peak * 1000)} mA</td></tr>`).join('')}</tbody>
       <tfoot><tr><td>Tổng từ adapter 5 V</td><td class="muted">dư ${nf((3 - m.peak5) / 3 * 100)} % với 3 A</td><td class="num">${nf(m.typ5, 2)} A</td><td class="num">${nf(m.peak5, 2)} A</td></tr></tfoot></table></div>
       <ul class="warns"><li class="warn">Bơm qua tiếp điểm relay NO + diode 1N4007 song song. Không cấp dòng bơm (${nf(p5[0].peak * 1000)} mA đỉnh) qua chân 5V của Mega hay cổng USB.</li></ul>`;
 
@@ -890,11 +896,11 @@
       ['Bước lắp ráp', A.metrics.steps, B.metrics.steps, A.metrics.steps, B.metrics.steps],
       ['Giờ công ước tính', nf(A.metrics.hours, 1), nf(B.metrics.hours, 1), A.metrics.hours, B.metrics.hours],
     ];
-    $('#d-cmp').innerHTML = `<header class="sec-h"><h2>So sánh phương án</h2><div class="sec-meta"${tip('Cùng bình, cùng mạch điện và firmware; khác ở cơ khí. Số nhỏ hơn tô xanh.')}>Bình Ø${params.tankD}×${params.tankH} · nguồn ${params.resL}×${params.resW}×${params.resH} mm</div></header>
+    $('#d-cmp').innerHTML = `<header class="sec-h"><h2>So sánh phương án</h2><div class="sec-meta"${tip('Cùng bình, cùng mạch điện và firmware; khác ở cơ khí. Số nhỏ hơn tô xanh.')}>Bình Ø${params.tankD}×${params.tankH} · nguồn Ø${params.resD}×${params.resH} mm</div></header>
       <div class="tbl-wrap"><table class="tbl cmp"><thead><tr><th>Tiêu chí</th><th class="num">Bản chi tiết</th><th class="num">Bản đơn giản</th></tr></thead><tbody>
       ${rows.map(([k, a, b, va, vb]) => `<tr><td>${k}</td><td class="num ${va < vb ? 'win' : ''}">${a}</td><td class="num ${vb < va ? 'win' : ''}">${b}</td></tr>`).join('')}
-      <tr><td>Vật liệu chính</td><td>Formex ${A.T} mm (đế, bục, khay, vách, tấm LCD), hộp mica Mega</td><td>Formex ${B.T} mm (chỉ khay), mica 3 mm, hộp ABS 250×80×70</td></tr>
-      <tr><td>An toàn tràn</td><td>Ống tràn về hộp nguồn + khay hứng</td><td>Tràn miệng bình xuống khay → Water Sensor khóa bơm</td></tr>
+      <tr><td>Vật liệu chính</td><td>Formex ${A.T} mm (đế, bục, khay, vách, khung LCD, trụ sau), hộp mica Mega</td><td>Formex ${B.T} mm (chỉ khay), mica 3 mm, hộp ABS 250×80×70</td></tr>
+      <tr><td>An toàn tràn</td><td>Ống tràn về chai nguồn + khay hứng</td><td>Tràn miệng bình xuống khay → Water Sensor khóa bơm</td></tr>
       <tr><td>Mô phỏng tiêu thụ</td><td>Van xả tự chảy (trọng lực)</td><td>Múc nước tay về bình nguồn</td></tr>
       <tr><td>Phù hợp</td><td>Trưng bày đồ án, thể hiện đầy đủ chu trình nước</td><td>Tự thi công nhanh tại nhà, ít dụng cụ</td></tr>
       </tbody></table></div>
